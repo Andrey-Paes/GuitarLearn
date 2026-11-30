@@ -925,13 +925,13 @@ const PH=[
    X1.dim?`Ligue o I ao II com o diminuto: ${I} → ${N(X1.dim[0].ri,'dim7',X1.dim[0].sp)} → ${N(P.home[1].ri,P.home[1].q)}.`:`Ligue o I ao IV caminhando o baixo pela escala.`,
    'Pegue uma música que você já toca e, antes de cada troca de acorde, coloque o V7 do próximo acorde. Depois troque alguns pelo II–V.'].filter(Boolean))}${navBtns()}`},
   on:{bmode:b=>{stopSeq();S.bmode=b.dataset.m;try{localStorage.setItem('ch-bmode',S.bmode)}catch(_){}const y=scrollY;render();scrollTo(0,y)},
-   pnode:b=>{stopSeq();const i=+b.dataset.i;if(S.pzsel==='from')S.pzf=i;else S.pzt=i;const y=scrollY;render();scrollTo(0,y);const c=PAS().home[i];popPlay(spC(c.ri,c.q,PAS().HK+':0'))},
-   pzsel:b=>{S.pzsel=b.dataset.v;const y=scrollY;render();scrollTo(0,y)},
-   ptech:b=>{stopSeq();S.pzk=b.dataset.k;const y=scrollY;render();scrollTo(0,y);const r=document.querySelector('[data-act="pmrun"][data-m="b"]');if(r)r.click()},
+   pnode:b=>{stopSeq();const i=+b.dataset.i;if(S.pzsel==='from')S.pzf=i;else S.pzt=i;keepY(render);const c=PAS().home[i];popPlay(spC(c.ri,c.q,PAS().HK+':0'))},
+   pzsel:b=>{S.pzsel=b.dataset.v;keepY(render)},
+   ptech:b=>{stopSeq();S.pzk=b.dataset.k;keepY(render);const r=document.querySelector('[data-act="pmrun"][data-m="b"]');if(r)r.click()},
    pmrun:b=>{const P=PAS(),O=pasList(P,S.pzf??0,S.pzt??3),o=O.find(c=>c.k===S.pzk)||O[0];if(!o||o.seq.length<3)return;pmRun(P,o,b,b.dataset.m)},
    pmapv:b=>{const P=PAS(),i=+b.dataset.i,X=pasFor(P,i),T=P.home[i];pasRun([X.V7[0],{ri:T.ri,q:T.q,sp:P.HK+':0'}],[2,4],null,'pv'+i,null,null)},
-   pfrom:b=>{stopSeq();S.pzf=+b.dataset.i;const y=scrollY;render();scrollTo(0,y);const c=PAS().home[S.pzf];popPlay(spC(c.ri,c.q,PAS().HK+':0'))},
-   pto:b=>{stopSeq();S.pzt=+b.dataset.i;const y=scrollY;render();scrollTo(0,y);const c=PAS().home[S.pzt];popPlay(spC(c.ri,c.q,PAS().HK+':0'))},
+   pfrom:b=>{stopSeq();S.pzf=+b.dataset.i;keepY(render);const c=PAS().home[S.pzf];popPlay(spC(c.ri,c.q,PAS().HK+':0'))},
+   pto:b=>{stopSeq();S.pzt=+b.dataset.i;keepY(render);const c=PAS().home[S.pzt];popPlay(spC(c.ri,c.q,PAS().HK+':0'))},
    pone:b=>popPlay(spC(+b.dataset.ri,b.dataset.q,b.dataset.sp)),
    prun:b=>{const P=PAS(),o=pasList(P,S.pzf??0,S.pzt??3)[+b.dataset.k],m=b.dataset.m,L=o.seq.length-1;if(!o)return;
     if(m==='a'){pasRun([o.seq[0],o.seq[L]],[4,4],b,'pa'+b.dataset.k,'ps'+b.dataset.k,[0,L]);return}
@@ -1866,12 +1866,20 @@ const pasList=(P,fi,ti)=>{const F=P.home[fi],T=P.home[ti],X=pasFor(P,ti),H0=P.HK
   out.push({k:'sub',t:'Trítono (jazz / neo soul)',tag:'sofisticado',seq:[f,SB,t],d:`<b>${Sc.name}</b> fica meio tom acima de ${tN} e desce até ele. Divide com ${Vc.name} as duas notas mais tensas (${Vc.list[1]} e ${Vc.list[3]}, o "trítono"), por isso pode ficar no lugar dele. Também é chamado de <b>SubV7</b>.`});
   if(X.isI&&!P.mn){const IVm={ri:5,q:S.tet?'m7':'m',sp:'eol:0',lab:'IVm'},b7={ri:10,q:'7',sp:'eol:0',lab:'♭VII7'};
    out.push({k:'emp',t:'Empréstimo antes do I',tag:'"amém" e backdoor',seq:[f,IVm,b7,t],d:`<b>${C(IVm).name}</b> (o "amém triste") e <b>${C(b7).name}</b> (a "porta dos fundos", ou backdoor) vêm do modo menor e chegam no ${tN} sem usar o V. Som emocionante, muito usado em hinos e no neo soul.`})}}
- else out.push({k:'x',t:'O alvo é diminuto',tag:'',seq:[f,t],d:`${tN} é um acorde diminuto: ele mesmo já funciona como passagem, então quase nunca é o alvo. Escolha outro acorde de chegada para ver as opções.`});
+ else{const tr=T.ri,cd={ri:(tr+11)%12,q:'dim7',sp:H0,lab:'°7'},cdc=C(cd),tp=new Set(C(t).pcs);
+  let vz=null,best=-1;P.home.forEach((h,i)=>{if(i===fi||i===ti)return;const n=C(a(h)).pcs.filter(x=>tp.has(x)).length;if(n>best){best=n;vz={i,c:a(h),n}}});
+  const res=C(a(P.home[0])).name;
+  out.push({k:'cdim',t:'Diminuto cromático',tag:'desliza meio tom',seq:[f,cd,t],d:`<b>${cdc.name}</b> fica meio tom abaixo de ${tN}. Os dois são diminutos, então o acorde inteiro "desliza" uma casa para cima até chegar. Muito usado em choro e em introduções de hinos. Depois, ${tN} costuma resolver no <b>${res}</b> (o I).`});
+  if(vz&&vz.i!==fi)out.push({k:'viz',t:'Acorde vizinho (notas em comum)',tag:'suave',seq:[f,vz.c,t],d:`<b>${C(vz.c).name}</b> tem ${vz.n} notas em comum com ${tN} (${C(vz.c).list.filter(x=>C(t).list.includes(x)).join(' e ')}). Por isso a troca é suave: quase só uma nota muda. ${tN} é um acorde de tensão (função de dominante) e pede para ir ao <b>${res}</b> logo depois.`})}
+ if(X.dimT&&steps>=2){const mids=[];for(let k=1;k<steps;k++)mids.push(a(P.home[(fi+dir*k+7)%7]));const notes=[f,...mids,t].map(c=>C(c).list[0]);
+  out.push({k:'walk',t:'Baixo caminhando (notas de passagem)',tag:'o mais simples',seq:[f,...mids,t],d:`O baixo ${dir>0?'sobe':'desce'} pelas notas da escala: <b>${notes.join(' → ')}</b>. Em cada nota do caminho, toque o acorde do campo daquele grau (${mids.map(c=>C(c).name).join(', ')}).`})}
  return out};
-const PNODE=[0,3,4,1,5,2,6],PTN={v:'V7 do alvo','25':'II–V','dim':'Diminuto',walk:'Baixo caminhando',sub:'Trítono',emp:'Empréstimo'};
+const PNODE=[0,3,4,1,5,2,6],PTN={cdim:'Diminuto cromático',viz:'Acorde vizinho',v:'V7 do alvo','25':'II–V','dim':'Diminuto',walk:'Baixo caminhando',sub:'Trítono',emp:'Empréstimo'};
 /* dois desenhos do mesmo mapa: deitado (computador) e em pé (celular) */
 const PLAY={land:{W:560,H:360,axis:true,sat:{0:[110,264],3:[296,20],4:[236,334],1:[146,50],5:[258,146],2:[510,166],6:[512,338]}},
  port:{W:360,H:550,axis:false,pos:{3:[232,84,40],1:[86,112,30],5:[252,210,30],0:[96,286,46],2:[282,326,28],4:[214,446,40],6:[318,478,24]},sat:{3:[322,34],1:[58,42],5:[318,160],2:[322,398],4:[86,456],0:[60,378],6:[288,532]}}};
+const keepY=fn=>{const y=scrollY;fn();const k=()=>{if(Math.abs(scrollY-y)>2)scrollTo(0,y)};k();requestAnimationFrame(()=>{k();requestAnimationFrame(k)});setTimeout(k,80);setTimeout(k,250)};
+document.addEventListener('mousedown',e=>{if(e.target.closest('#pmsvg [tabindex],.pdeg button,.seg button'))e.preventDefault()});
 const pmMob=()=>matchMedia('(max-width:640px)').matches;
 S.pzk='v';S.pzsel='to';S.pzsat=true;S.pzhl=null;
 const pmapSVG=(P,fi,ti,o)=>{const G=GMAP[P.mn?'menor':'maior'],port=pmMob(),L=PLAY[port?'port':'land'],W=L.W,H=L.H,H0=P.HK+':0',hl=S.pzhl,seq=o?o.seq:[],idx=c=>P.home.findIndex(h=>h.ri===c.ri&&h.q===c.q);
