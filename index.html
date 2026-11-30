@@ -310,6 +310,8 @@ input[type=range]{accent-color:var(--ink);width:140px}
 .cpt{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.cpt span{background:var(--plane);border-radius:8px;padding:2px 8px;font-size:14px;font-weight:700}.cpt small{font-weight:600;color:var(--mute);margin-left:4px;font-size:11px}
 .cpl{font-size:12px;font-weight:700;color:var(--mute);margin-top:6px}
 .cpop .row{margin-top:10px}
+.bandc label{max-width:100%;flex-wrap:wrap}.bandc select{max-width:100%;min-width:0}
+.realt{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}.realt span{font-weight:500}
 @media(max-width:640px){.cpop{left:0;right:0;bottom:0;width:auto;max-width:none;max-height:72vh;border-radius:20px 20px 0 0;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px))}.cpop .cpb{grid-template-columns:100px minmax(0,1fr)}.cpop .cpb svg{width:100px}.cpop .cpn{font-size:24px}}
 /* tabela comparativa clicável */
 .cmp td button{border:0;background:transparent;font:inherit;color:inherit;font-weight:600;cursor:pointer;border-radius:8px;min-height:38px;padding:3px 6px;line-height:1.15;white-space:nowrap}
@@ -353,7 +355,7 @@ input[type=range]{accent-color:var(--ink);width:140px}
 <div class="wrap">
   <div class="neck">
     <div class="neckh"><div class="now" id="now"><b>—</b>clique numa casa para ouvir a nota</div>
-      <div class="row"><div class="seg" id="tone" role="group" aria-label="Timbre"></div><div class="seg" id="pmode" role="group" aria-label="Ao clicar num acorde"><button data-pm="arp">Dedilhado</button><button data-pm="str">Batida</button></div></div></div>
+      <div class="row"><div class="seg" id="tone" role="group" aria-label="Timbre"></div><div class="seg" id="pmode" role="group" aria-label="Ao clicar num acorde"><button data-pm="arp">Dedilhado</button><button data-pm="str">Batida</button></div><label class="realt"><input type="checkbox" data-real checked> Instrumentos gravados <span id="smpst"></span></label></div></div>
     <div class="neckgrid"><div class="cbox" id="cbox"></div>
     <div><div class="fbs"><svg id="fb" viewBox="0 -4 1000 218" aria-label="Braço do violão"></svg></div>
     <div class="legend" style="margin-top:4px"><span><i style="background:#24221f"></i>tônica (nota que dá nome ao acorde)</span><span><i style="background:#8b8378"></i>outras notas do acorde</span><span><i style="background:#fff;border:2px solid #24221f"></i>corda solta tocada</span><span><i style="background:#fff;border:1.5px solid #b9ab95"></i>notas da escala</span></div></div></div>
@@ -418,7 +420,7 @@ const saveDone=()=>{try{localStorage.setItem('ch-done',JSON.stringify([...S.done
 let PICK=null,ART='aberta';try{ART=localStorage.getItem('ch-art')||'aberta'}catch(e){}
 let COMP=null,BUSB=null,BUSD=null,NOISE=null;
 let AC=null,BUSG=null,BUSN=null,FX=null;const BUF={};let TONE='clean';try{TONE=localStorage.getItem('ch-tone2')||'clean'}catch(e){}
-const TONES={clean:{n:'Guitarra clean',d:'limpa com reverb'},chorus:{n:'Chorus',d:'clean + chorus + reverb'},trem:{n:'Tremolo',d:'clean + tremolo + reverb'},nyl:{n:'Violão nylon',d:'acústico'}};
+const TONES={aco:{n:'Violão aço',d:'violão acústico de aço'},clean:{n:'Guitarra clean',d:'limpa com reverb'},chorus:{n:'Chorus',d:'clean + chorus + reverb'},trem:{n:'Tremolo',d:'clean + tremolo + reverb'},nyl:{n:'Violão nylon',d:'acústico'}};
 const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const mkIR=(sec,decay,smooth,seed)=>{const r=rng(seed),len=Math.floor(AC.sampleRate*sec),ir=AC.createBuffer(2,len,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let p=0;for(let i=0;i<len;i++){p=p*smooth+(r()*2-1)*(1-smooth);d[i]=p*Math.pow(1-i/len,decay)*(i<AC.sampleRate*.012?i/(AC.sampleRate*.012):1)}}return ir};
 const audio=()=>{if(AC)return AC;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}AC=new (window.AudioContext||window.webkitAudioContext)();
@@ -450,7 +452,7 @@ const audio=()=>{if(AC)return AC;try{if(navigator.audioSession)navigator.audioSe
  const hs=AC.createBiquadFilter();hs.type='highshelf';hs.frequency.value=2500;hs.gain.value=-5;
  const rvN=AC.createConvolver();rvN.buffer=mkIR(1.8,3.2,.6,99);const wetN=AC.createGain();wetN.gain.value=.22;
  BUSN.connect(body);body.connect(lpn);lpn.connect(hs);hs.connect(comp);hs.connect(rvN);rvN.connect(wetN);wetN.connect(comp);applyTone();return AC};
-const applyTone=()=>{if(!FX)return;const t=AC.currentTime;FX.chMix.gain.setTargetAtTime(TONE==='chorus'?.75:0,t,.05);FX.pre.gain.setTargetAtTime(TONE==='chorus'?.7:1,t,.05);FX.td.gain.setTargetAtTime(TONE==='trem'?.45:0,t,.05);FX.trem.gain.setTargetAtTime(TONE==='trem'?.6:1,t,.05)};
+const applyTone=()=>{if(!FX)return;smpLoad(TONE==='nyl'?'nyl':TONE==='aco'?'aco':'ele');const t=AC.currentTime;FX.chMix.gain.setTargetAtTime(TONE==='chorus'?.75:0,t,.05);FX.pre.gain.setTargetAtTime(TONE==='chorus'?.7:1,t,.05);FX.td.gain.setTargetAtTime(TONE==='trem'?.45:0,t,.05);FX.trem.gain.setTargetAtTime(TONE==='trem'?.6:1,t,.05)};
 const buf=m=>{const nyl=TONE==='nyl',key=(nyl?'n':'g')+m;if(BUF[key])return BUF[key];const sr=AC.sampleRate,f=440*2**((m-69)/12),N=Math.max(3,Math.round(sr/f)),len=Math.floor(sr*(nyl?2.8:3.6)),y=new Float32Array(len);
  const r=rng(1234);const e=new Float32Array(N);
  // excitação igual para todas as notas: ruído fixo + forma de palhetada, depois filtrada
@@ -467,10 +469,10 @@ const buf=m=>{const nyl=TONE==='nyl',key=(nyl?'n':'g')+m;if(BUF[key])return BUF[
  let pk2=0;for(let i=0;i<Math.min(len,N*8);i++)pk2=Math.max(pk2,Math.abs(y[i]));const norm=.8/(pk2||1);
  const at=nyl?96:32;for(let i=0;i<len;i++){y[i]*=norm;if(i<at)y[i]*=i/at}for(let i=len-8000;i<len;i++)y[i]*=(len-i)/8000;
  const b=AC.createBuffer(1,len,sr);b.copyToChannel(y,0);return BUF[key]=b};
-const pluck=(m,t,v=.6,o={})=>{audio();const bus=TONE==='nyl'?BUSN:BUSG,s=AC.createBufferSource(),gn=AC.createGain();s.buffer=buf(m);s.playbackRate.value=2**((Math.random()-.5)*5/1200);
+const pluck=(m,t,v=.6,o={})=>{audio();const ac=TONE==='nyl'||TONE==='aco',bus=ac?BUSN:BUSG,s=AC.createBufferSource(),gn=AC.createGain();const sm=smpFor(TONE==='nyl'?'nyl':TONE==='aco'?'aco':'ele',m);if(sm){s.buffer=sm.b;s.playbackRate.value=2**((m-sm.m)/12+(Math.random()-.5)*4/1200);v*=sm.g}else{s.buffer=buf(m);s.playbackRate.value=2**((Math.random()-.5)*5/1200)}
  const vv=v*(.9+Math.random()*.18);gn.gain.setValueAtTime(vv,t);let out=gn;if(o.mute){const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;gn.connect(lp);out=lp}
  s.connect(gn);out.connect(bus);s.start(t);const dur=o.mute?.17:o.dur;if(dur){gn.gain.setValueAtTime(vv,t+dur);gn.gain.exponentialRampToValueAtTime(.001,t+dur+(o.mute?.05:.09));s.stop(t+dur+.12)}
- if(PICK&&TONE!=='nyl'){const p=AC.createBufferSource(),pg=AC.createGain(),hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;p.buffer=PICK;pg.gain.value=vv*.12;p.connect(hp);hp.connect(pg);pg.connect(bus);p.start(t)}
+ if(PICK&&!sm&&TONE!=='nyl'){const p=AC.createBufferSource(),pg=AC.createGain(),hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=2500;p.buffer=PICK;pg.gain.value=vv*.12;p.connect(hp);hp.connect(pg);pg.connect(bus);p.start(t)}
  return s};
 const now=()=>{audio();if(AC.state!=='running')AC.resume();return AC.currentTime+.03};
 /* ========== violão ========== */
@@ -479,7 +481,7 @@ const voicing=(pcs,root,q='',relax=false)=>{const k=pcs.join(',')+q+relax;if(VC[
  for(let p=0;p<=10;p++){const opts=TUN.map(t=>{const o=[-1];for(let f=(p===0?1:p);f<=p+3;f++)if(pcs.includes((t+f)%12))o.push(f);if(p<=3&&pcs.includes(t%12))o.push(0);return o});
   const cur=[];const rec=s=>{if(s===6){ev();return}for(const o of opts[s]){cur[s]=o;rec(s+1)}};
   const ev=()=>{let first=-1,last=-1;for(let s=0;s<6;s++)if(cur[s]>=0){if(first<0)first=s;last=s}if(first<0||first>2||last<4)return;for(let s=first;s<=last;s++)if(cur[s]<0)return;
-   const snd=cur.map((f,s)=>f>=0?(TUN[s]+f):null).filter(x=>x!==null);if(snd[0]%12!==root)return;
+   const snd=cur.map((f,s)=>f>=0?(TUN[s]+f):null).filter(x=>x!==null);if(snd[0]%12!==root)return;if(!relax)for(let k=1;k<snd.length;k++){if(snd[k]===snd[k-1])return;if(snd[k]-snd[k-1]<=2&&snd[k-1]<55)return}
    const have=new Set(snd.map(x=>x%12));if(!need.every(x=>have.has(x)))return;
    const fr=cur.filter(f=>f>0);const mn=fr.length?Math.min(...fr):0,mx=fr.length?Math.max(...fr):0;if(mx-mn>3)return;
    const above=fr.filter(f=>f>mn).length,atmin=fr.filter(f=>f===mn).length;const fingers=atmin>1?above+1:fr.length;if(fingers>4||above>3)return;
@@ -566,7 +568,7 @@ const playChord=(ri,q)=>{const c=chordInfo(ri,q);show(c);sound(c.v)};
 /* sequenciador */
 const RH={balada:{n:'Balada 4/4',len:8,ev:{0:'D',2:'D',3:'U',5:'U',6:'D',7:'U'}},hino:{n:'Hino marcha 4/4',len:8,ev:{0:'B',2:'D',4:'B2',6:'D'}},valsa:{n:'Valsa / hino 3/4',len:6,ev:{0:'B',2:'D',4:'D'}},dedi:{n:'Dedilhado 4/4',len:8,ev:{0:'B',1:'i',2:'m',3:'a',4:'B2',5:'m',6:'a',7:'m'}},bloco:{n:'Um toque por compasso',len:8,ev:{0:'D'}},seis:{n:'Hino 6/8',len:6,ev:{0:'B',1:'i',2:'m',3:'B2',4:'m',5:'i'}},neo:{n:'Neo soul (balanço)',len:8,sw:.3,ev:{0:'B',1:'i',2:'m',3:'a',5:'D',6:'m',7:'U'}},jazz:{n:'Jazz (comping)',len:8,sw:.33,ev:{0:'D',3:'D',6:'U'}},shuf:{n:'Blues shuffle',len:8,sw:.33,ev:{0:'D',3:'U',4:'D',7:'U'}},rock:{n:'Rock reto',len:8,ev:{0:'D',2:'D',3:'U',4:'D',6:'D',7:'U'}}};
 /* ===== banda: baixo + bateria sintetizados ===== */
-const bandInit=()=>{audio();if(BUSB)return;BUSB=AC.createGain();BUSB.gain.value=.6*S.vol.b;const blp=AC.createBiquadFilter();blp.type='lowpass';blp.frequency.value=1100;BUSB.connect(blp);blp.connect(COMP);
+const bandInit=()=>{audio();smpLoad('bas');drLoad();if(BUSB)return;BUSB=AC.createGain();BUSB.gain.value=.6*S.vol.b;const blp=AC.createBiquadFilter();blp.type='lowpass';blp.frequency.value=2400;BUSB.connect(blp);blp.connect(COMP);
  BUSD=AC.createGain();BUSD.gain.value=.5*S.vol.d;const room=AC.createConvolver();room.buffer=mkIR(.9,4,.3,55);const dw=AC.createGain();dw.gain.value=.14;BUSD.connect(COMP);BUSD.connect(room);room.connect(dw);dw.connect(COMP);
  const len=Math.floor(AC.sampleRate*.6);NOISE=AC.createBuffer(1,len,AC.sampleRate);const r=rng(9),d=NOISE.getChannelData(0);for(let i=0;i<len;i++)d[i]=r()*2-1};
 let BUSV=null,BUSC=null;
@@ -584,15 +586,15 @@ const choirChord=(pcs,t,dur)=>{const notes=[];pcs.slice(0,4).forEach((pc,k)=>{le
   const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1600;sum.connect(lp);const fm=AC.createGain();formant(lp,fm,[[330,4,1],[820,6,.55],[2500,8,.12]]);fm.connect(env);env.connect(BUSC);
   env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.15,t+.28);env.gain.setValueAtTime(.15,t+Math.max(.3,dur-.05));env.gain.linearRampToValueAtTime(0,t+dur+.45)})};
 const setVols=()=>{BUSV&&BUSV.gain.setTargetAtTime(1.25*S.vol.v,AC.currentTime,.05);BUSC&&BUSC.gain.setTargetAtTime(1.3*S.vol.c,AC.currentTime,.05);if(!AC)return;const t=AC.currentTime;BUSG&&BUSG.gain.setTargetAtTime(.5*S.vol.g,t,.05);BUSN&&BUSN.gain.setTargetAtTime(.5*S.vol.g,t,.05);BUSB&&BUSB.gain.setTargetAtTime(.6*S.vol.b,t,.05);BUSD&&BUSD.gain.setTargetAtTime(.5*S.vol.d,t,.05)};
-const bassNote=(m,t,dur,v=.8)=>{const fr=440*2**((m-69)/12),o1=AC.createOscillator(),o2=AC.createOscillator(),g2=AC.createGain(),f=AC.createBiquadFilter(),g=AC.createGain();
+const bassNote=(m,t,dur,v=.8)=>{const sb=smpFor('bas',m);if(sb){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=sb.b;s.playbackRate.value=2**((m-sb.m)/12);const hold=Math.max(.2,dur-.04),vv=v*sb.g;g.gain.setValueAtTime(vv,t);g.gain.setValueAtTime(vv,t+hold);g.gain.exponentialRampToValueAtTime(.001,t+hold+.09);s.connect(g);g.connect(BUSB);s.start(t);s.stop(t+hold+.12);return}const fr=440*2**((m-69)/12),o1=AC.createOscillator(),o2=AC.createOscillator(),g2=AC.createGain(),f=AC.createBiquadFilter(),g=AC.createGain();
  o1.type='sine';o2.type='triangle';o1.frequency.value=fr;o2.frequency.value=fr;g2.gain.value=.5;f.type='lowpass';f.Q.value=1.5;f.frequency.setValueAtTime(1500,t);f.frequency.exponentialRampToValueAtTime(420,t+.16);
  o1.connect(f);o2.connect(g2);g2.connect(f);f.connect(g);g.connect(BUSB);const hold=Math.max(.27,dur-.06);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(v*.5,t+.25);g.gain.setValueAtTime(v*.5,t+hold);g.gain.exponentialRampToValueAtTime(.0005,t+hold+.12);
  o1.start(t);o2.start(t);o1.stop(t+hold+.15);o2.stop(t+hold+.15)};
-const kick=(t,v=1)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(125,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.36);o.connect(g);g.connect(BUSD);o.start(t);o.stop(t+.38)};
+const kick=(t,v=1)=>{if(drHit('kick',t,v*.95))return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(125,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.36);o.connect(g);g.connect(BUSD);o.start(t);o.stop(t+.38)};
 const nHit=(t,v,type,fq,dec,q=1)=>{const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NOISE;f.type=type;f.frequency.value=fq;f.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dec);s.connect(f);f.connect(g);g.connect(BUSD);s.start(t,Math.random()*.3);s.stop(t+dec+.02)};
-const snare=(t,v=.8)=>{nHit(t,v*.6,'highpass',1700,.17);nHit(t,v*.35,'bandpass',900,.09,1.2);const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(210,t);o.frequency.exponentialRampToValueAtTime(150,t+.07);g.gain.setValueAtTime(v*.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.11);o.connect(g);g.connect(BUSD);o.start(t);o.stop(t+.13)};
-const hat=(t,v=.3)=>nHit(t,v,'highpass',7600,.045);
+const snare=(t,v=.8)=>{if(drHit('snare',t,v*.9))return;nHit(t,v*.6,'highpass',1700,.17);nHit(t,v*.35,'bandpass',900,.09,1.2);const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(210,t);o.frequency.exponentialRampToValueAtTime(150,t+.07);g.gain.setValueAtTime(v*.45,t);g.gain.exponentialRampToValueAtTime(.001,t+.11);o.connect(g);g.connect(BUSD);o.start(t);o.stop(t+.13)};
+const hat=(t,v=.3)=>drHit('hihat',t,v*1.1,.09)||nHit(t,v,'highpass',7600,.045);
 const ride=(t,v=.25)=>{nHit(t,v,'bandpass',5200,.38,2.5);nHit(t,v*.4,'highpass',9000,.07)};
 const rim=(t,v=.35)=>nHit(t,v,'bandpass',2400,.035,5);
 const BAND={
@@ -607,11 +609,17 @@ const BAND={
  shuf:{k:{0:.9,4:.75},s:{2:.8,6:.8},h:{0:.26,1:.14,2:.26,3:.14,4:.26,5:.14,6:.26,7:.14},b:{0:['R',2],2:['3',2],4:['5',2],6:['6',2]}},
  rock:{k:{0:1,3:.55,4:.95},s:{2:.95,6:.95},h:{0:.3,1:.2,2:.3,3:.2,4:.3,5:.2,6:.3,7:.2},b:{0:['R',1],1:['R',1],2:['R',1],3:['R',1],4:['R',1],5:['R',1],6:['R',1],7:['R',1]}}};
 const bm=pc=>28+((pc-4+12)%12);
-const bandStep=(rh,step,tt,e8,cur,next)=>{const P=BAND[rh];if(!P)return;
+const DST={auto:'Automático',hino:'Hino marcha',balada:'Louvor balada',rock:'Pop / rock',neo:'Neo soul',jazz:'Jazz (prato de condução)',dedi:'Leve (aro e chimbal)',bloco:'Só marcação',valsa:'Valsa 3/4',seis:'Compasso 6/8'};
+const BST={auto:'Automático',sust:'Tônica longa',r5:'Tônica e quinta',pop:'Pop (colcheias)',walk:'Caminhando (walking)',gospel:'Gospel (com passagens)'};
+const BASSP={sust:{8:{0:['R',8]},6:{0:['R',6]}},r5:{8:{0:['R',4],4:['5',4]},6:{0:['R',4],4:['5',2]}},pop:{8:{0:['R',1],1:['R',1],2:['R',1],3:['R',1],4:['R',1],5:['R',1],6:['R',1],7:['R',1]},6:{0:['R',2],2:['R',2],4:['R',2]}},walk:{8:{0:['R',2],2:['3',2],4:['5',2],6:['A',2]},6:{0:['R',2],2:['3',2],4:['A',2]}},gospel:{8:{0:['R',3],3:['O',1],4:['5',2],6:['A',2]},6:{0:['R',3],3:['5',2],5:['A',1]}}};
+try{S.dst=localStorage.getItem('ch-dst')||'auto';S.bst=localStorage.getItem('ch-bst')||'auto'}catch(e){S.dst=S.bst='auto'}
+const drumPat=rh=>{const L=RH[rh]?RH[rh].len:8,k=S.dst!=='auto'&&BAND[S.dst]&&RH[S.dst]&&RH[S.dst].len===L?S.dst:rh;return BAND[k]};
+const bassPat=rh=>{const L=RH[rh]?RH[rh].len:8;return S.bst!=='auto'&&BASSP[S.bst]?BASSP[S.bst][L]:(BAND[rh]||{}).b};
+const bandStep=(rh,step,tt,e8,cur,next)=>{const P0=drumPat(rh);if(!P0)return;const P={...P0,b:bassPat(rh)};
  if(P.k&&P.k[step])kick(tt,P.k[step]);if(P.s&&P.s[step])snare(tt,P.s[step]);if(P.h&&P.h[step])hat(tt,P.h[step]);if(P.r&&P.r[step])ride(tt,P.r[step]);if(P.rim&&P.rim[step])rim(tt,P.rim[step]);
- const bb=P.b&&P.b[step];if(bb){const root=cur.pcs[0];let m=bm(root);if(bb[0]==='5'){m+=7;if(m>43)m-=12}else if(bb[0]==='3'){m+=QI[cur.q][1];if(m>43)m-=12}else if(bb[0]==='6'||bb[0]==='b7'){m+=bb[0]==='6'?9:10;if(m>43)m-=12}else if(bb[0]==='A'){m=bm(next.pcs[0])-1;if(m<28)m+=12}
+ const bb=P.b&&P.b[step];if(bb){const root=cur.pcs[0];let m=bm(root);if(bb[0]==='5'){m+=7;if(m>43)m-=12}else if(bb[0]==='3'){m+=QI[cur.q][1];if(m>43)m-=12}else if(bb[0]==='6'||bb[0]==='b7'){m+=bb[0]==='6'?9:10;if(m>43)m-=12}else if(bb[0]==='A'){m=bm(next.pcs[0])-1;if(m<28)m+=12}else if(bb[0]==='O'){m+=12}
   bassNote(m,tt,bb[1]*e8*.95,step===0?.85:.7)}};
-const bandCtl=()=>pracCtl()+`<div class="bandc"><label class="bon">Articulação da guitarra <select data-art>${Object.entries(ARTS).map(([k,n])=>`<option value="${k}" ${ART===k?'selected':''}>${n}</option>`).join('')}</select></label><label class="bon"><input type="checkbox" data-act="bandon" ${S.band?'checked':''}> <b>Baixo e bateria</b></label>
+const bandCtl=()=>pracCtl()+`<div class="bandc"><label class="bon">Articulação da guitarra <select data-art>${Object.entries(ARTS).map(([k,n])=>`<option value="${k}" ${ART===k?'selected':''}>${n}</option>`).join('')}</select></label><label class="bon"><input type="checkbox" data-act="bandon" ${S.band?'checked':''}> <b>Baixo e bateria</b></label><label>Estilo da bateria <select data-dst>${Object.entries(DST).map(([k,n])=>`<option value="${k}" ${S.dst===k?'selected':''}>${n}</option>`).join('')}</select></label><label>Estilo do baixo <select data-bst>${Object.entries(BST).map(([k,n])=>`<option value="${k}" ${S.bst===k?'selected':''}>${n}</option>`).join('')}</select></label>
  <label>Guitarra <input type="range" min="0" max="1.4" step=".05" value="${S.vol.g}" data-vol="g"></label><label>Baixo <input type="range" min="0" max="1.4" step=".05" value="${S.vol.b}" data-vol="b"></label><label>Bateria <input type="range" min="0" max="1.4" step=".05" value="${S.vol.d}" data-vol="d"></label>
  <label class="bon"><input type="checkbox" data-act="choiron" ${S.choir?'checked':''}> Coral "uuu"</label><label class="bon"><input type="checkbox" data-act="voiceon" ${S.voice?'checked':''}> Voz cantarolando a melodia</label><label>Coral <input type="range" min="0" max="1.4" step=".05" value="${S.vol.c}" data-vol="c"></label><label>Voz da melodia <input type="range" min="0" max="1.4" step=".05" value="${S.vol.v}" data-vol="v"></label></div>`;
 let SEQ=null;
@@ -628,10 +636,10 @@ const playSeq=(prog,{rh=S.rh,bpm=S.bpm,loop=false,cb=null,durs=null,mel=null,pic
    melEv.forEach(ev=>{const hit=(g<0&&ev.s===g)||(g>=0&&(ev.s===loc||(loop&&ev.s<0&&ev.s+L===loc)));if(hit&&ev.m!=null)hum(ev.m,tt,ev.d*e8)});
    if(g>=0&&leadEv.length){leadEv.forEach(le=>{const p2=le.b*2;if(p2>=loc-1e-6&&p2<loc+1-1e-6){const fr=p2-loc,lt=t+fr*e8+(fr<1e-6&&loc%2&&r.sw?r.sw*e8:0);le.notes.forEach(n=>leadNote(n.m,lt,le.d*2*e8*.97,n.fx));if(leadCb&&le.n>=0)to.push(setTimeout(()=>leadCb(le.n),Math.max(0,(lt-AC.currentTime)*1000)))}})}
    if(g>=0){const ci=chordAtStep(loc),pos=loc-cum[ci],[ri,q]=prog[ci],c=chordInfo(ri,q),ev=r.ev[step];
-    if(pos===0){to.push(setTimeout(()=>{drawFB({chord:{v:c.v,rootPc:c.rootPc,names:c.names,title:c.name},scale:FBSTATE.scale,box:FBSTATE.box,pr:FBSTATE.pr});setNow(`<b>${c.name}</b>${c.rom} · notas: ${c.list.join(' – ')}`);cb&&cb(ci,[ri,q]);if(BIG){const[nr2,nq2]=prog[(ci+1)%prog.length];bigShow(c,chordInfo(nr2,nq2))}},d));
+    if(pos===0){to.push(setTimeout(()=>{drawFB({chord:{v:c.v,rootPc:c.rootPc,names:c.names,title:c.name},scale:FBSTATE.scale,box:FBSTATE.box,pr:FBSTATE.pr});setNow(`<b>${c.name}</b>${c.rom} · notas: ${c.list.join(' – ')}`);if(cpopShow)cpopShow(c);cb&&cb(ci,[ri,q]);if(BIG){const[nr2,nq2]=prog[(ci+1)%prog.length];bigShow(c,chordInfo(nr2,nq2))}},d));
      if(S.choir)choirChord(tonePc(S.key,ri,q),tt,dE[ci]*e8)}
     const[nr,nq]=prog[(ci+1)%prog.length];
-    if(BON){bandStep(rh,step,tt,e8,{pcs:tonePc(S.key,ri,q),q},{pcs:tonePc(S.key,nr,nq)});const P=BAND[rh];if(pos===0&&step!==0&&P&&!(P.b&&P.b[step]))bassNote(bm(tonePc(S.key,ri,q)[0]),tt,Math.min(dE[ci],4)*e8*.95,.75)}
+    if(BON){bandStep(rh,step,tt,e8,{pcs:tonePc(S.key,ri,q),q},{pcs:tonePc(S.key,nr,nq)});const BP=bassPat(rh);if(pos===0&&step!==0&&!(BP&&BP[step]))bassNote(bm(tonePc(S.key,ri,q)[0]),tt,Math.min(dE[ci],4)*e8*.95,.75)}
     let A=comp?artEvent(ev,step,r.len,pos,e8):null;if(comp&&!A&&pos===0&&ART!=='dedilhado')A={dir:'D',o:ART==='abafada'?{mute:true}:{}};if(A){const evx=A.dir;const hit=strum(c.v,tt,evx,(evx==='U'?.55:['B','B2','i','m','a'].includes(evx)?.6:.62)*(step===0||pos===0?1:.85)*(lead?.7:1),A.o);to.push(setTimeout(()=>drawFB({...FBSTATE,hit,keepBox:true}),d))}}
    if(BIG&&g>=0){const st=((g%r.len)+r.len)%r.len,bs=rh==='seis'?3:2;if(st%bs===0){const bi=st/bs,nb=r.len/bs;to.push(setTimeout(()=>bigBeat(bi,nb),Math.max(0,(t-AC.currentTime)*1000)))}}
    t+=e8;g++}},40)}};
@@ -814,7 +822,7 @@ const PH=[
    <div class="row"><button class="btn sm" data-act="pchplay">▶ Ouvir o acorde e a escala</button></div></div>`})():''}
   <h3 style="margin-top:20px">Tocar junto com um louvor</h3>
   <p class="note" style="margin-top:0">Escolha um hino. Enquanto ele toca (com baixo e bateria), o braço mostra a escala certa para cada acorde, com as notas-alvo cheias. Pegue a guitarra e improvise por cima.</p>
-  <div class="ctl2" style="font-size:14px">Hino <select data-pfh>${HR.map((x,k)=>`<option value="${k}" ${S.pfh===k?'selected':''}>${x.num} · ${x.nome}</option>`).join('')}</select>
+  <div class="ctl2" style="font-size:14px">Hino <select data-pfh>${HR.map((x,k)=>`<option value="${k}" ${S.pfh===k?'selected':''}>${x.num?x.num+' · ':''}${x.nome}</option>`).join('')}</select>
    <div class="seg">${[['o','Original'],['t','II–V–I'],['n','Neo soul']].map(([k,l])=>`<button data-act="pfv" data-v="${k}" aria-pressed="${(S.pfv||'o')===k}">${l}</button>`).join('')}</div>
    <div class="seg">${[['acorde','Seguir cada acorde'],['tom','Ficar na escala do tom']].map(([k,l])=>`<button data-act="pfol" data-v="${k}" aria-pressed="${S.pfol===k}">${l}</button>`).join('')}</div>
    <button class="btn pri" data-act="pfplay" data-stopper>▶ Tocar</button></div>
@@ -834,7 +842,7 @@ const PH=[
    pchplay:()=>{if(!S.pch)return;stopSeq();const[r,q]=S.pch,A=recPent(r,q),c=chordInfo(r,q);FBSTATE={pr:A};show(c);strum(c.v,now(),'D',.62);let base=48+A.pcs[0];while(base<52)base+=12;const t=now()+1.1,to=[];const seq=A.pcs.map(pc=>{let m=48+pc;while(m<base)m+=12;return m});seq.push(base+12);
     seq.forEach((m,i)=>{pluck(m,t+i*.3,.7);to.push(setTimeout(()=>{drawFB({...FBSTATE,active:m%12});setNow(`<b>${A.names[m%12]}</b>${A.targets.includes(m%12)?'nota-alvo (do acorde)':'nota da escala'}`)},1100+i*300))});SEQ={to,iv:0,cb:null}},
    pfv:b=>{stopSeq();S.pfv=b.dataset.v;render()},pfol:b=>{S.pfol=b.dataset.v;document.querySelectorAll('[data-act="pfol"]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===S.pfol))},
-   pfplay:b=>{if(SEQ&&SEQ.owner==='pf'){stopSeq();return}const i=S.pfh,v=S.pfv||'o';FBSTATE={};playSeq(HR[i][v],{rh:hrRh(i),bpm:hrBpm(i),loop:true,durs:hDurs(i,v),mel:S.voice?melEvents(i):null,pickup:hm(i).pk||0,
+   pfplay:b=>{if(SEQ&&SEQ.owner==='pf'){stopSeq();return}const i=S.pfh,v=S.pfv||'o';FBSTATE={};playSeq(HR[i][v],{rh:hrRh(i),bpm:hrBpm(i),loop:true,durs:hDurs(i,v),mel:S.voice?melEvents(i):null,pickup:hPk(i),
      cb:(ci,ch)=>{document.querySelectorAll('[data-seq="pf"] span').forEach((s,k)=>s.classList.toggle('sd',k===ci));if(ci<0||!ch)return;const A=recPent(ch[0],ch[1],S.pfol);FBSTATE.pr=A;drawFB({...FBSTATE});setNow(`<b>${chordName(S.key,ch[0],ch[1])}</b>use a ${A.label} · alvo: ${A.ct.map(pc=>A.names[pc]).join(' ')}`)}});SEQ.owner='pf';b.textContent='■ Parar'},
    pt:b=>{stopSeq();S.pt=b.dataset.v;render()},pbox:b=>{stopSeq();S.pbox=+b.dataset.v;S.pch=null;render()},
    pn:b=>{const P=pentInfo(),k=+b.dataset.i;let m=48+P.pcs[k];while(m<52)m+=12;pluck(m,now(),.75);drawFB({...FBSTATE,active:P.pcs[k],activeS:-1});setNow(`<b>${P.names[k]}</b>${latin(P.names[k])} · ${P.deg[k]}`)},
@@ -892,7 +900,7 @@ const PH=[
   ${prat([`Toque ${chordName(S.key,2,'m9')} – ${chordName(S.key,7,'13')} – ${chordName(S.key,0,'7M9')} devagar e ouça como cada acorde "chama" o próximo.`,'Pegue I – IV – V – I e troque cada acorde pela versão com extensão.','Antes de qualquer acorde, coloque o II–V dele. Ex.: para chegar no IV, toque Vm7 – I7 – IV.'])}${navBtns()}`},
   on:{one:b=>playChord(+b.dataset.ri,b.dataset.q),np:b=>{const i=+b.dataset.i;if(SEQ&&SEQ.owner==='n'+i){stopSeq();return}const h=NS[i];playSeq(h.p,{rh:h.rh,bpm:h.bpm,loop:true,cb:ci=>document.querySelectorAll(`[data-seq="n${i}"] span`).forEach((s,k)=>s.classList.toggle('play',k===ci))});SEQ.owner='n'+i;b.textContent='■ Parar'},
    ncopy:b=>{const h=NS[+b.dataset.i];S.prog=h.p.map(x=>[...x]);S.rh=h.rh;S.bpm=h.bpm;go(5)}}},
- {t:'Estilo hino',r:()=>{FBSTATE={scale:scaleObj(SCALES.maior)};drawFB();
+ {t:'Estilo hino',r:()=>{HR.forEach((_,i)=>hrPrep(i));FBSTATE={scale:scaleObj(SCALES.maior)};drawFB();
   return `<div class="kick">Fase 12 · avançado</div><h2>Progressões no estilo dos hinos</h2>
   ${goal('reconhecer e tocar, em vários tons, os empréstimos e as dominantes que aparecem em hinos.')}
   <p>Hinos tradicionais, como os da Harpa Cristã, usam muito o campo maior, cadências bem resolvidas, <b>dominantes secundárias</b> e alguns <b>empréstimos modais</b>, principalmente o IVm no "amém". Use os botões de tom de cada card para treinar em tons diferentes.</p>
@@ -901,10 +909,10 @@ const PH=[
    <div class="row"><button class="btn pri" data-act="hp" data-i="${i}" data-stopper>▶ Tocar</button><button class="btn sm" data-act="hcopy" data-i="${i}">Editar na fase 6</button></div></div>`).join('')}</div>
   <p class="note">Em roxo: empréstimos modais. Em terracota: dominantes secundárias. As progressões acima são no estilo hino, para treinar.</p>
   <h2 style="margin-top:30px">Hinos da Harpa mais tocados, rearmonizados</h2>${bandCtl()}
-  <div class="row" style="margin-bottom:12px">${HR.map((x,i)=>`<a class="btn sm" href="#hr${i}" style="text-decoration:none">${x.num} · ${x.nome}</a>`).join('')}</div>
-  <p>${HR.length} hinos entre os mais tocados, em três versões: a <b>harmonia original</b> (simplificada, como aparece nas cifras mais usadas), uma versão com <b>II–V–I</b> e uma <b>neo soul</b>. Toque as três e compare. O tom muda para o tom da cifra; depois você pode transpor na barra de cima.</p>
-  <div class="hymns">${HR.map((h,i)=>{const v=S.hv[i]||'o',seq=h[v];return `<div class="hy" id="hr${i}"><h3>${h.num} · ${h.nome}</h3><div class="meta">${h.part} · tom da cifra: ${nm(h.key,FLATKEY.has(h.key))} · tocando em <b>${kName()}</b>${seq[0][0]!==0?` · <span class="stv">começa no ${roman(seq[0][0],seq[0][1])} (${chordName(S.key,seq[0][0],seq[0][1])}), não no tom</span>`:''}</div>
-   <div class="seg" role="group">${[['o','Original'],['t','Com II–V–I'],['n','Neo soul']].map(([k,l])=>`<button data-act="hv" data-i="${i}" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>
+  <div class="row" style="margin-bottom:12px">${HR.map((x,i)=>`<a class="btn sm" href="#hr${i}" style="text-decoration:none">${x.num?x.num+' · ':''}${x.nome}</a>`).join('')}</div>
+  <p>${HR.length} hinos entre os mais tocados, em três versões: <b>normal</b>, <b>II–V–I de passagem</b> e <b>neo soul / jazz</b>. As três têm <b>os mesmos compassos e o mesmo andamento</b>: só mudam os acordes, então a melodia encaixa em todas. Nos hinos marcados com melodia, ela foi tirada da partitura original a 4 vozes (domínio público) e toca junto com a voz ligada. Toque as três e compare. O tom muda para o tom da cifra; depois você pode transpor na barra de cima.</p>
+  <div class="hymns">${HR.map((h,i)=>{const v=S.hv[i]||'o',seq=h[v];return `<div class="hy" id="hr${i}"><h3>${h.num?h.num+' · ':''}${h.nome}</h3><div class="meta">${h.part} · tom da cifra: ${nm(h.key,FLATKEY.has(h.key))} · tocando em <b>${kName()}</b>${seq[0][0]!==0?` · <span class="stv">começa no ${roman(seq[0][0],seq[0][1])} (${chordName(S.key,seq[0][0],seq[0][1])}), não no tom</span>`:''}</div>
+   <div class="seg" role="group">${[['o','Normal'],['t','II–V–I de passagem'],['n','Neo soul / jazz']].map(([k,l])=>`<button data-act="hv" data-i="${i}" data-v="${k}" aria-pressed="${v===k}">${l}</button>`).join('')}</div>
    <div class="ctl2">Levada <select data-hrr="${i}">${Object.entries(RH).map(([k,r])=>`<option value="${k}" ${hrRh(i)===k?'selected':''}>${r.n}</option>`).join('')}</select> Andamento <input type="range" min="50" max="140" value="${hrBpm(i)}" data-hrb="${i}" style="width:100px"><span style="white-space:nowrap">${hrBpm(i)}</span><span style="white-space:nowrap">bpm</span></div>
    <div class="ctl2">Tom <button class="kt" data-x="ktr" data-d="-1" aria-label="Meio tom abaixo">−½</button><b>${kName()}</b><button class="kt" data-x="ktr" data-d="1" aria-label="Meio tom acima">+½</button> · Capotraste <select data-x="capo">${[0,1,2,3,4,5,6,7].map(c=>`<option value="${c}" ${S.capo===c?'selected':''}>${c?'casa '+c:'sem'}</option>`).join('')}</select> ${capoTip()}</div>
    <div class="ctl2">Repetir só o trecho: do ${lrSel(i,seq,'a')} ao ${lrSel(i,seq,'b')}${lrOn(i,seq)?` <button class="btn sm" data-x="lrclr" data-i="${i}">Tocar tudo</button>`:''}</div>
@@ -915,8 +923,8 @@ const PH=[
     <p class="note" style="margin-top:0">Com a edição ligada, clique num acorde da sequência para mudar quantos <b>tempos</b> ele dura (½, 1, 1½, 2, 3, 4, 6, 8). O número pequeno embaixo do acorde é a duração.</p>
     ${tapBlock(i)}
     <label class="lbl">Melodia (opcional) — escreva no tom da cifra, ${nm(h.key,FLATKEY.has(h.key))}</label>
-    <textarea data-hmel="${i}" rows="3" placeholder="Ex.: Sol Sol Lá Si:2 | Dó5 Si Lá:2 | Sol:4">${(hm(i).mel||'').replace(/</g,'&lt;')}</textarea>
-    <div class="ctl2">Anacruse (tempos de melodia antes do 1º acorde) <input type="number" min="0" max="4" step=".5" value="${hm(i).pk||0}" data-hpk="${i}" style="width:64px"></div>
+    <textarea data-hmel="${i}" rows="3" placeholder="Ex.: Sol Sol Lá Si:2 | Dó5 Si Lá:2 | Sol:4">${hMel(i).replace(/</g,'&lt;')}</textarea>
+    <div class="ctl2">Anacruse (tempos de melodia antes do 1º acorde) <input type="number" min="0" max="4" step=".5" value="${hPk(i)}" data-hpk="${i}" style="width:64px"></div>
     <p class="note" style="margin-top:0"><b>Como escrever:</b> nota (Dó Ré Mi Fá Sol Lá Si ou C D E F G A B) + ♯/# ou b se precisar + oitava (4 = região do meio, Dó5 = Dó agudo; se não puser, vale 4) + <b>:duração</b> em tempos (sem nada = 1; :2 = dois tempos; :0.5 = meio tempo). Pausa: <b>-</b> (ex.: -:1). As barras | são só para organizar. Tire da partitura do hinário ou de ouvido.</p>
     <div class="row"><button class="btn sm" data-act="hmelplay" data-i="${i}">▶ Ouvir só a melodia</button><button class="btn sm" data-act="hreset" data-i="${i}">Restaurar padrão</button></div>
     <p class="note" data-hst="${i}">${melStatus(i)}</p>
@@ -931,7 +939,7 @@ const PH=[
    hreset:b=>{const i=+b.dataset.i;delete HM[i];saveHM();S.hopen=i;render()},
    hmelplay:b=>{const i=+b.dataset.i,ev=melEvents(i);if(!ev||!ev.length)return;stopSeq();voxInit();const e8=60/hrBpm(i)/2,t0=now()+.05,mn=Math.min(...ev.map(x=>x.s));ev.forEach(x=>hum(x.m,t0+(x.s-mn)*e8,x.d*e8));SEQ={to:[],iv:0,cb:null}},
    hv:b=>{stopSeq();const i=+b.dataset.i;S.hv[i]=b.dataset.v;delete S.hrr[i];delete S.hrb[i];render()},hrk:b=>{stopSeq();S.key=HR[+b.dataset.i].key;renderKeys();render()},
-   hrp:b=>{const i=+b.dataset.i;if(SEQ&&SEQ.owner==='r'+i){stopSeq();return}const v=S.hv[i]||'o',h=HR[i],seq=h[v],[a,z]=lrGet(i,seq),part=a>0||z<seq.length-1;playSeq(seq.slice(a,z+1),{rh:hrRh(i),bpm:hrBpm(i),durs:hDurs(i,v).slice(a,z+1),mel:S.voice&&!part?melEvents(i):null,pickup:part?0:(hm(i).pk||0),loop:true,cb:ci=>document.querySelectorAll(`[data-seq="r${i}"] span`).forEach((s,k)=>s.classList.toggle('play',ci>=0&&k===ci+a))});SEQ.owner='r'+i;b.textContent='■ Parar'},
+   hrp:b=>{const i=+b.dataset.i;if(SEQ&&SEQ.owner==='r'+i){stopSeq();return}const v=S.hv[i]||'o',h=HR[i],seq=h[v],[a,z]=lrGet(i,seq),part=a>0||z<seq.length-1;playSeq(seq.slice(a,z+1),{rh:hrRh(i),bpm:hrBpm(i),durs:hDurs(i,v).slice(a,z+1),mel:S.voice&&!part?melEvents(i):null,pickup:part?0:(hPk(i)),loop:true,cb:ci=>document.querySelectorAll(`[data-seq="r${i}"] span`).forEach((s,k)=>s.classList.toggle('play',ci>=0&&k===ci+a))});SEQ.owner='r'+i;b.textContent='■ Parar'},
    hrcopy:b=>{const i=+b.dataset.i,v=S.hv[i]||'o';S.prog=HR[i][v].map(x=>[...x]);S.rh=hrRh(i);S.bpm=hrBpm(i);go(5)},hcopy:b=>{const h=HY[+b.dataset.i];S.prog=h.p.map(x=>[...x]);S.rh=h.rh;S.bpm=h.bpm;go(5)}}}
 ];
 const NS=[
@@ -1023,6 +1031,40 @@ const HR=[
   dt:'O I7 ganha o seu II (Vm7 – I7 – IV) e o II7 vira um II–V completo (IIm7 – V7).',
   dn:'Dominantes com 9ª e 13ª, IVm7(9) emprestado, backdoor (♭VII9) e trítono no final.'}
 ];
+/* ========== rearmonização automática, presa aos compassos do original ========== */
+// o: [[ri,q],...] em graus do tom; od: durações em tempos; mel: [{s,d,m}] (s em tempos desde o 1º acorde, m = midi no tom da cifra) ou null; key: pc do tom da cifra
+const RH_OK={'':[0,4,7,2,9],'7M':[0,4,7,11,2,9],'7M9':[0,4,7,11,2,9],'69':[0,4,7,9,2],m:[0,3,7,2,5,10],m7:[0,3,7,10,2,5],m9:[0,3,7,10,2,5],'7':[0,4,7,10,2,9],'9':[0,4,7,10,2,9],'13':[0,4,7,10,2,9],'7b9':[0,4,7,10,1,8],'9sus4':[0,5,7,10,2],m7b5:[0,3,6,10,5],'°':[0,3,6,9],dim7:[0,3,6,9],m6:[0,3,7,9,2,5]};
+const rhFits=(key,ri,q,mel,a,b)=>!mel||mel.every(n=>{const ov=Math.min(b,n.s+n.d)-Math.max(a,n.s);if(ov<.5||n.m==null)return true;return (RH_OK[q]||[0,4,7]).includes(((n.m-key-ri)%12+24)%12)});
+const rhDia=(ri,q)=>({0:'',2:'m',4:'m',5:'',7:'',9:'m'}[ri]===triOfQ(q));
+const triOfQ=q=>({'7':'','7M':'',m7:'m',m7b5:'°','7M9':'',m9:'m','9':'','13':'','69':'',m6:'m',dim7:'°','7b9':'','9sus4':''}[q]??q);
+const reharm=(o,od,mel,key)=>{
+ // 1) II–V–I de passagem: antes de cada acorde-alvo do campo, a sua dominante (e o seu II quando cabe)
+ const T=[];const ch=[];const fit=(ri,q,a,b)=>rhFits(key,ri,q,mel,a,b);let pos=0;
+ o.forEach(([ri,q],i)=>{const d=od[i];T.push({ri,q:triOfQ(q),d,s:pos,orig:true});pos+=d});
+ const out=[];
+ for(let i=0;i<T.length;i++){const c=T[i],nx=T[i+1];
+  if(nx&&rhDia(nx.ri,nx.q)&&nx.ri!==c.ri&&c.d>=2){const V=(nx.ri+7)%12,II=(nx.ri+2)%12,IIq=nx.q==='m'?'m7b5':'m7',e=c.s+c.d;
+   if(c.ri===V&&c.q===''){ // já é a dominante: vira V7 e ganha o seu II
+    if(c.d>=2&&fit(II,IIq,c.s,c.s+c.d/2)&&fit(V,'7',c.s+c.d/2,e)){out.push({ri:II,q:IIq,d:c.d/2,s:c.s,pass:'II'},{ri:V,q:'7',d:c.d/2,s:c.s+c.d/2});ch.push(`${'II'}–V antes do ${nx.ri}`);continue}
+    if(fit(V,'7',c.s,e)){out.push({...c,q:'7'});continue}}
+   else if(c.d>=4&&fit(II,IIq,e-2,e-1)&&fit(V,'7',e-1,e)){out.push({...c,d:c.d-2},{ri:II,q:IIq,d:1,s:e-2,pass:'II'},{ri:V,q:'7',d:1,s:e-1,pass:'V'});ch.push('II–V');continue}
+   else if(c.d>=3&&nx.ri!==0&&fit(V,'7',e-1,e)){out.push({...c,d:c.d-1},{ri:V,q:'7',d:1,s:e-1,pass:'V'});ch.push('V7/');continue}}
+  out.push({...c})}
+ const tq=c=>{if(c.q==='7'||c.q==='m7'||c.q==='m7b5')return c.q;const m={'':c.ri===7||c.ri===2||c.ri===4||c.ri===9?'7':'7M',m:'m7','°':'m7b5','+':'+'}[c.q]??c.q;return fit(c.ri,m,c.s,c.s+c.d)?m:c.q};
+ const t=out.map(c=>({...c,q:tq(c)}));
+ // 2) neo soul: mesmo ritmo, com extensões, IVm emprestado e trítono quando a melodia deixa
+ const nq=(c,i,arr)=>{const nx=arr[i+1],last=i===arr.length-1;const tries=c.q==='7M'||c.q===''?(c.ri===0&&last?['69','7M9','7M']:['7M9','69','7M']):c.q==='m7'||c.q==='m'?['m9','m7']:c.q==='7'?(nx&&(nx.ri+7)%12===c.ri?['13','9','7']:['9','13','7']):c.q==='m7b5'?['m7b5']:[c.q];
+  for(const q of tries)if(fit(c.ri,q,c.s,c.s+c.d))return q;return c.q};
+ const n=[];t.forEach((c,i)=>{const nx=t[i+1];
+  if(c.ri===7&&c.q==='7'&&nx&&nx.ri===0&&fit(1,'9',c.s,c.s+c.d)&&c.d<=2){n.push({...c,ri:1,q:'9',sub:true});return}
+  if(c.ri===5&&!c.q.startsWith('m')&&nx&&nx.ri===0&&c.d>=2&&fit(5,'m6',c.s+c.d/2,c.s+c.d)&&fit(5,'7M9',c.s,c.s+c.d/2)){n.push({...c,q:'7M9',d:c.d/2},{ri:5,q:'m6',d:c.d/2,s:c.s+c.d/2,bw:true});return}
+  n.push({...c,q:nq(c,i,t)})});
+ const pack=a=>({p:a.map(c=>[c.ri,c.q]),d:a.map(c=>c.d)});
+ return {t:pack(t),n:pack(n)}};
+
+
+const HNEW=[{"nome":"Mais Perto Quero Estar","num":187,"en":"Nearer, My God, to Thee (Lowell Mason, 1856)","key":7,"meter":"3/4","bpm":107,"pk":0,"o":[[0,""],[7,"7"],[9,"m"],[5,""],[0,""],[7,""],[0,""],[7,"7"],[9,"m"],[5,""],[0,""],[7,""],[0,""],[5,""],[0,""],[5,""],[7,""],[0,""],[7,""],[0,""],[7,"7"],[9,"m"],[5,""],[0,""],[7,""],[0,""]],"od":[3,2,1,6,6,6,3,2,1,6,3,3,9,3,9,3,2,1,3,3,2,1,6,3,3,6],"mel":"B4:3 A4:2 G4:1 G4:2 E4:1 E4:3 D4:3 G4:2 B4:1 A4:5 -:1 B4:3 A4:2 G4:1 G4:2 E4:1 E4:3 D4:2 G4:1 F#4:2 A4:1 G4:5 -:1 D5:3 E5:2 D5:1 D5:2 B4:1 D5:3 D5:3 E5:2 D5:1 D5:2 B4:1 A4:3 B4:3 A4:2 G4:1 G4:2 E4:1 E4:3 D4:2 G4:1 F#4:2 A4:1 G4:5","part":"hino completo","do":"Melodia e harmonia tiradas da partitura original a 4 vozes: Nearer, My God, to Thee (Lowell Mason, 1856), domínio público (Open Hymnal).","src":"Partitura a 4 vozes, domínio público (Open Hymnal)"},{"nome":"Alvo Mais Que a Neve","num":39,"en":"Whiter Than Snow (W. G. Fischer, 1872)","key":9,"meter":"3/4","bpm":80,"pk":1,"o":[[0,""],[7,"7"],[0,""],[7,"7"],[0,""],[5,""],[0,""],[7,""],[0,""],[7,"7"],[9,"m"],[0,""],[5,""],[0,""],[7,""],[0,""]],"od":[6,3,9,3,6,6,9,3,3,5,4,3,3,3,3,3],"mel":"E4:1 E4:1 A4:1 B4:1 C#5:1.5 B4:0.5 A4:1 B4:1 C#5:1 B4:1 A4:2 E4:1 E4:1 A4:1 B4:1 C#5:1.5 B4:0.5 A4:1 B4:1 C#5:1 B4:1 A4:2 C#5:1 E5:1 C#5:1 A4:1 F#4:0.5 A4:0.5 A4:1 A4:1 D5:1 D5:1 D5:1 C#5:2 E4:1 E4:1 A4:1 C#5:1 C#5:1.5 B4:0.5 A4:1 B4:1.5 A4:0.5 B4:1 A4:3 B4:1 B4:1 B4:1 B4:2 A4:1 C#5:1 A4:1 F#4:1 E4:2 E4:1 F#4:1 A4:1 D5:1 C#5:1.5 B4:0.5 A4:1 B4:1.5 A4:0.5 B4:1 A4:2","part":"hino completo","do":"Melodia e harmonia tiradas da partitura original a 4 vozes: Whiter Than Snow (W. G. Fischer, 1872), domínio público (Open Hymnal).","src":"Partitura a 4 vozes, domínio público (Open Hymnal)"},{"nome":"Rude Cruz","num":null,"en":"The Old Rugged Cross (George Bennard, 1913)","key":10,"meter":"3/4","bpm":93,"pk":1,"o":[[0,""],[9,"°"],[0,""],[5,""],[7,"7"],[0,""],[9,"°"],[0,""],[5,""],[7,"7"],[0,""],[7,"7"],[0,""],[5,""],[0,""],[5,""],[0,""],[7,"7"],[0,""]],"od":[2,1,3,6,6,8,1,3,6,6,6,6,6,6,12,6,3,3,6],"mel":"D4:0.5 Eb4:0.5 F4:1.5 E4:0.5 G4:1 F4:2 F4:0.5 F4:0.5 G4:1.5 F#4:0.5 A4:1 G4:2 G4:0.5 G4:0.5 A4:1.5 G4:0.5 F4:1 Eb4:1 F4:1 Eb4:1 D4:5 D4:0.5 Eb4:0.5 F4:1.5 E4:0.5 G4:1 F4:2 F4:0.5 F4:0.5 G4:1.5 F#4:0.5 A4:1 G4:2 G4:0.5 G4:0.5 A4:1.5 G4:0.5 F4:1 Eb5:1 D5:1 C5:1 Bb4:5 A4:0.5 Bb4:0.5 C5:1.5 C5:0.5 C5:1 C5:1 Bb4:1 A4:1 Bb4:5 Bb4:0.5 A4:0.5 G4:1.5 G4:0.5 G4:1 Bb4:1 A4:1 G4:1 F4:5 F4:0.5 Bb4:0.5 D5:1.5 D5:0.5 D5:1 D5:1 Eb5:1 D5:1 G4:5 Eb5:0.5 Eb5:0.5 D5:1.5 C5:0.5 Bb4:1 F4:1 A4:1 C5:1 Bb4:5","part":"hino completo","do":"Melodia e harmonia tiradas da partitura original a 4 vozes: The Old Rugged Cross (George Bennard, 1913), domínio público (Open Hymnal).","src":"Partitura a 4 vozes, domínio público (Open Hymnal)"},{"nome":"Sou Feliz com Jesus","num":null,"en":"It Is Well with My Soul (P. P. Bliss, 1876)","key":1,"meter":"4/4","bpm":100,"pk":1,"o":[[0,""],[7,"7"],[0,""],[7,"7"],[0,""],[9,"m"],[8,"°"],[9,"m"],[2,""],[7,""],[7,"7"],[0,""],[5,""],[9,"7"],[2,""],[2,"7"],[7,""],[0,""],[5,""],[0,""],[7,""],[0,""],[7,""],[0,""],[7,""],[7,"7"],[0,""],[5,""],[0,""],[7,""],[0,""]],"od":[6,1,1,4,4,2,1,3,2,2,2,4,3,1,2,2,4,3,1,2,2,2,4,2,6,2,4,4,2,2,4],"mel":"Ab4:1 Ab4:2 F#4:1 F4:1 F4:2 Eb4:1 F4:1 F#4:1 Bb4:1 Ab4:1 F#4:1 F4:3 Ab4:1 C#5:2 C5:1 Bb4:1 Bb4:2 Ab4:1 G4:1 Ab4:3 Ab4:1 C#5:2 C#5:1 C5:1 Bb4:2 Bb4:1 Bb4:1 Eb5:2 Eb5:1 C#5:1 C5:2 Bb4:1 Ab4:1 C#5:2 C#5:1 C#5:1 C#5:2 C5:1.5 C#5:0.5 C#5:2 Ab4:1 Ab4:1 Ab4:6 Ab4:1 Ab4:1 Ab4:6 F4:1 Ab4:1 Bb4:2 Bb4:1 C#5:1 C#5:2 C5:1.5 C#5:0.5 C#5:3","part":"hino completo","do":"Melodia e harmonia tiradas da partitura original a 4 vozes: It Is Well with My Soul (P. P. Bliss, 1876), domínio público (Open Hymnal).","src":"Partitura a 4 vozes, domínio público (Open Hymnal)"},{"nome":"Santo! Santo! Santo!","num":null,"en":"Holy, Holy, Holy (J. B. Dykes, 1861)","key":2,"meter":"4/4","bpm":110,"pk":0,"o":[[0,""],[9,"m"],[7,"7"],[0,""],[5,""],[0,""],[7,""],[0,""],[9,"m"],[7,""],[0,""],[7,""],[2,"7"],[7,""],[7,"7"],[0,""],[9,"m"],[7,"7"],[0,""],[5,""],[0,""],[9,"m"],[0,"7"],[5,""],[0,"7"],[5,""],[7,"7"],[0,""]],"od":[2,2,2,2,4,4,2,2,2,1,1,2,2,2,2,2,2,2,2,4,4,2,2,2,2,2,2,4],"mel":"D4:1 D4:1 F#4:1 F#4:1 A4:2 A4:2 B4:2 B4:1 B4:1 A4:2 F#4:2 A4:1.5 A4:0.5 A4:1 A4:1 D5:2 C#5:1 A4:1 E4:1 A4:1 B4:1.5 A4:0.5 A4:4 D4:1 D4:1 F#4:1 F#4:1 A4:2 A4:2 B4:1.5 B4:0.5 B4:1 B4:1 A4:2 A4:2 D5:2 A4:1 A4:1 B4:2 F#4:2 G4:1 E4:1 E4:1.5 D4:0.5 D4:4","part":"hino completo","do":"Melodia e harmonia tiradas da partitura original a 4 vozes: Holy, Holy, Holy (J. B. Dykes, 1861), domínio público (Open Hymnal).","src":"Partitura a 4 vozes, domínio público (Open Hymnal)"},{"nome":"Que Amigo Temos em Jesus","num":null,"en":"What a Friend We Have in Jesus (C. C. Converse, 1868)","key":5,"meter":"4/4","bpm":100,"pk":0,"o":[[0,""],[5,""],[0,""],[7,""],[0,""],[5,""],[0,""],[7,""],[0,""],[7,""],[0,""],[5,""],[0,""],[7,""],[0,""],[5,""],[0,""],[7,""],[0,""]],"od":[4,4,4,4,4,4,2,2,4,4,4,2,2,4,4,4,2,2,4],"mel":"C5:1.5 C5:0.5 D5:0.5 C5:0.5 A4:0.5 F4:0.5 F4:2 D4:2 C4:1.5 F4:0.5 A4:0.5 F4:0.5 C5:0.5 A4:0.5 G4:3 -:1 C5:1.5 C5:0.5 D5:0.5 C5:0.5 A4:0.5 F4:0.5 F4:2 D4:2 C4:1.5 F4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:0.5 F4:3 -:1 G4:1.5 F#4:0.5 G4:0.5 A4:0.5 Bb4:0.5 G4:0.5 A4:2 C5:2 D5:1.5 D5:0.5 C5:0.5 A4:0.5 Bb4:0.5 A4:0.5 G4:3 -:1 C5:1.5 C5:0.5 D5:0.5 C5:0.5 A4:0.5 F4:0.5 F4:2 D4:2 C4:1.5 F4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:0.5 F4:3","part":"hino completo","do":"Melodia e harmonia tiradas da partitura original a 4 vozes: What a Friend We Have in Jesus (C. C. Converse, 1868), domínio público (Open Hymnal).","src":"Partitura a 4 vozes, domínio público (Open Hymnal)"},{"nome":"Rocha Eterna","num":null,"en":"Rock of Ages (Thomas Hastings, 1830)","key":10,"meter":"3/4","bpm":113,"pk":2,"o":[[0,""],[7,""],[0,""],[7,"7"],[0,""],[7,"7"],[0,""],[7,""],[0,""]],"od":[15,3,6,6,6,6,21,3,6],"mel":"F4:1.5 G4:0.5 F4:2 D4:2 Bb4:1.5 G4:0.5 F4:4 Bb4:1.5 C5:0.5 D5:3 C5:1 Bb4:1 A4:1 Bb4:4 A4:1.5 Bb4:0.5 C5:3 C5:1 A4:1 F4:1 Bb4:4 A4:1.5 Bb4:0.5 C5:3 C5:1 A4:1 F4:1 Bb4:4 F4:1.5 G4:0.5 F4:2 D4:2 Bb4:1.5 G4:0.5 F4:4 Bb4:1.5 C5:0.5 D5:3 C5:1 Bb4:1 A4:1 Bb4:4","part":"hino completo","do":"Melodia e harmonia tiradas da partitura original a 4 vozes: Rock of Ages (Thomas Hastings, 1830), domínio público (Open Hymnal).","src":"Partitura a 4 vozes, domínio público (Open Hymnal)"},{"nome":"Preciso de Ti","num":null,"en":"I Need Thee Every Hour (Robert Lowry, 1872)","key":8,"meter":"3/4","bpm":80,"pk":1,"o":[[0,""],[5,""],[0,""],[7,""],[0,""],[7,""],[0,""],[7,""],[0,""],[5,""],[0,""],[7,"7"],[0,""]],"od":[6,3,3,3,3,6,3,3,6,3,5,1,3],"mel":"Ab4:1 C5:1.5 Bb4:0.5 Ab4:0.5 G4:0.5 Ab4:2 Ab4:1 Ab4:1.5 Bb4:0.5 Ab4:0.5 F4:0.5 Eb4:2 Eb4:1 Bb4:1.5 C5:0.5 Bb4:0.5 Eb4:0.5 C5:2 Ab4:1 G4:1.5 Ab4:0.5 G4:0.5 F4:0.5 Eb4:2 C5:1 C5:1.5 Ab4:0.5 C#5:0.5 C5:0.5 C5:1 Bb4:2 Bb4:1.5 Ab4:0.5 C5:0.5 Bb4:0.5 Bb4:1 Ab4:1 Ab4:1 Ab4:1.5 Bb4:0.5 Ab4:0.5 F4:0.5 Eb4:1 Ab4:1 Bb4:1 C5:1.5 Ab4:0.5 Bb4:1 Ab4:2","part":"hino completo","do":"Melodia e harmonia tiradas da partitura original a 4 vozes: I Need Thee Every Hour (Robert Lowry, 1872), domínio público (Open Hymnal).","src":"Partitura a 4 vozes, domínio público (Open Hymnal)"},{"nome":"Graça Excelsa","num":null,"en":"Amazing Grace (New Britain, 1831)","key":7,"meter":"3/4","bpm":100,"pk":1,"o":[[0,""],[7,"7"],[9,"m"],[0,""],[7,"7"],[0,""],[5,""],[0,""],[9,"m"],[0,""],[7,"7"],[0,""]],"od":[5,1,3,8,1,12,3,3,3,2,1,6],"mel":"D4:1 G4:2 B4:0.5 G4:0.5 B4:2 A4:1 G4:2 E4:1 D4:2 D4:1 G4:2 B4:0.5 G4:0.5 B4:2 A4:1 D5:5 B4:1 D5:1.5 B4:0.5 D5:0.5 B4:0.5 G4:2 D4:1 E4:1.5 G4:0.5 G4:0.5 E4:0.5 D4:2 D4:1 G4:2 B4:0.5 G4:0.5 B4:2 A4:1 G4:5","part":"hino completo","do":"Melodia e harmonia tiradas da partitura original a 4 vozes: Amazing Grace (New Britain, 1831), domínio público (Open Hymnal).","src":"Partitura a 4 vozes, domínio público (Open Hymnal)"}];
+HNEW.forEach(x=>{const i=x.num?HR.findIndex(h=>h.num===x.num):-1;if(i>=0)HR[i]=x;else HR.push(x)});
 const HY=[
  {n:'Cadência do "amém" com IVm',rh:'hino',bpm:76,keys:[7,0,5],p:[[0,''],[5,''],[0,''],[7,'7'],[0,''],[5,''],[5,'m'],[0,'']],d:'Final plagal: o IV vira IVm antes de repousar no I. É o empréstimo mais comum em hinos, vindo do eólio.'},
  {n:'Hino em 3/4 com dominante secundária',rh:'valsa',bpm:96,keys:[2,7,10],p:[[0,''],[0,'7'],[5,''],[5,'m'],[0,''],[7,'7'],[0,''],[0,'']],d:'O I7 prepara o IV (dominante secundária) e o IVm dá o tom de súplica. Ritmo de valsa, típico de muitos hinos.'},
@@ -1051,7 +1093,7 @@ const saveHM=()=>{try{localStorage.setItem('ch-hymn',JSON.stringify(HM))}catch(e
 const hm=i=>HM[i]||(HM[i]={});
 const meterOf=i=>hm(i).meter||HR[i].meter||'4/4';
 const bpb=i=>meterOf(i)==='4/4'?4:3;
-const hDurs=(i,v)=>{const H=hm(i),seq=HR[i][v];if(H.durs&&H.durs[v]&&H.durs[v].length===seq.length)return H.durs[v];
+const hDurs=(i,v)=>{hrPrep(i);const H=hm(i),seq=HR[i][v];if(H.durs&&H.durs[v]&&H.durs[v].length===seq.length)return H.durs[v];if(v!=='o'&&HR[i][v+'d']&&HR[i][v+'d'].length===seq.length)return HR[i][v+'d'];
  const ob=(H.durs&&H.durs.o&&H.durs.o.length===HR[i].o.length)?H.durs.o:(HR[i].od&&HR[i].od.length===HR[i].o.length&&meterOf(i)===(HR[i].meter||'4/4'))?HR[i].od:HR[i].o.map(()=>bpb(i));if(v==='o')return ob;
  const units=Math.round(ob.reduce((a,b)=>a+b,0)*2),n=seq.length,base=Math.max(1,Math.floor(units/n)),extra=Math.max(0,units-base*n);return seq.map((_,k)=>(base+(k>=n-extra?1:0))/2)};
 const DURS=[.5,1,1.5,2,3,4,6,8];
@@ -1060,11 +1102,13 @@ const NOTEN={c:0,d:2,e:4,f:5,g:7,a:9,b:11,'do':0,'dó':0,re:2,'ré':2,mi:4,fa:5,
 const parseMel=txt=>{const ev=[],err=[];let pos=0;(txt||'').replace(/\|/g,' ').split(/\s+/).filter(Boolean).forEach(tok=>{const m=tok.match(/^(dó|do|ré|re|mi|fá|fa|sol|lá|la|si|[a-g]|[-p_])([#♯b♭]?)(\d)?(?::(\d+(?:[.,]\d+)?|\d+\/\d+))?$/i);if(!m){err.push(tok);return}
  let dur=1;if(m[4]){if(m[4].includes('/')){const[a,b]=m[4].split('/');dur=+a/+b}else dur=parseFloat(m[4].replace(',','.'))}const ds=Math.max(1,Math.round(dur*2));
  if(/^[-p_]$/i.test(m[1])){pos+=ds;return}let pc=NOTEN[m[1].toLowerCase()];if(m[2]&&'#♯'.includes(m[2]))pc++;else if(m[2])pc--;const oct=m[3]?+m[3]:4;ev.push({s:pos,d:ds,m:12*(oct+1)+pc});pos+=ds});return {ev,len:pos,err}};
-const melEvents=i=>{const H=hm(i);if(!H.mel)return null;const P=parseMel(H.mel);let tr=((S.key-HR[i].key)%12+12)%12;if(tr>6)tr-=12;const pk=Math.round((H.pk||0)*2);return P.ev.map(e=>({s:e.s-pk,d:e.d,m:e.m+tr}))};
-const melStatus=i=>{const H=hm(i),v=S.hv[i]||'o',tot=hDurs(i,v).reduce((a,b)=>a+b,0);if(!H.mel)return `Acordes: ${tot} tempos (${fmtB(tot/bpb(i))} compassos).`;const P=parseMel(H.mel),ml=P.len/2-(H.pk||0);
- return `Melodia: ${P.ev.length} notas, ${ml} tempos · Acordes: ${tot} tempos${Math.abs(ml-tot)<.01?' ✓ batem':' (ajuste as durações para bater)'}${P.err.length?` · não entendi: ${P.err.slice(0,4).join(', ')}`:''}`};
-const hrRh=i=>S.hrr[i]||(()=>{const v=S.hv[i]||'o',mt=meterOf(i);if(mt==='3/4')return 'valsa';if(mt==='6/8')return 'seis';return v==='o'?(HR[i].rh||'hino'):v==='t'?'jazz':'neo'})();
-const hrBpm=i=>S.hrb[i]||(()=>{const v=S.hv[i]||'o';return v==='o'?(HR[i].bpm||84):v==='t'?96:70})();
+const hMel=i=>{const H=hm(i);return H.mel??HR[i].mel??''},hPk=i=>{const H=hm(i);return H.pk??HR[i].pk??0};
+const hrPrep=i=>{const h=HR[i];if(h._prep)return;h._prep=1;const od=h.od&&h.od.length===h.o.length?h.od:h.o.map(()=>(h.meter||'4/4')==='4/4'?4:3);let mel=null;if(h.mel){const pk=h.pk||0;mel=parseMel(h.mel).ev.map(e=>({s:e.s/2-pk,d:e.d/2,m:e.m}))}const R=reharm(h.o,od,mel,h.key);h.od=od;h.t=R.t.p;h.td=R.t.d;h.n=R.n.p;h.nd=R.n.d;h.dt='Mesma melodia e mesmos compassos do original. Antes dos acordes principais entram o IIm7 e o V7 de cada um (II–V–I de passagem), só onde a melodia deixa.';h.dn='Mesmos compassos e mesma melodia, com acordes de cor: 7M(9), m9, 9 e 13, o IV7M(9) → IVm6 antes do I e o ♭II9 no lugar do V7 quando a melodia permite.'};
+const melEvents=i=>{const H=hm(i);if(!hMel(i))return null;const P=parseMel(hMel(i));let tr=((S.key-HR[i].key)%12+12)%12;if(tr>6)tr-=12;const pk=Math.round(hPk(i)*2);return P.ev.map(e=>({s:e.s-pk,d:e.d,m:e.m+tr}))};
+const melStatus=i=>{const H=hm(i),v=S.hv[i]||'o',tot=hDurs(i,v).reduce((a,b)=>a+b,0);if(!hMel(i))return `Acordes: ${tot} tempos (${fmtB(tot/bpb(i))} compassos).`;const P=parseMel(hMel(i)),ml=P.len/2-hPk(i);
+ return `Melodia: ${P.ev.length} notas, ${ml} tempos · Acordes: ${tot} tempos${ml<=tot+.01&&tot-ml<=hPk(i)+bpb(i)?' ✓ batem':' (ajuste as durações para bater)'}${P.err.length?` · não entendi: ${P.err.slice(0,4).join(', ')}`:''}`};
+const hrRh=i=>S.hrr[i]||(()=>{const v=S.hv[i]||'o',mt=meterOf(i);if(mt==='3/4')return 'valsa';if(mt==='6/8')return 'seis';return v==='o'?(HR[i].rh||'hino'):v==='t'?'balada':'neo'})();
+const hrBpm=i=>S.hrb[i]||HR[i].bpm||84;
 const PCH=()=>{const f=field(SCALES.maior,S.tet).map((c,i)=>[c.ri,c.q,roman(c.ri,c.q)]);return [...f,[5,S.tet?'m7':'m','IVm'],[10,S.tet?'7':'','♭VII'],[0,'7','I7'],[2,'7','II7'],[4,'7','III7'],[9,'7','VI7']]};
 const MINQ=['m','m7','m9','m6','m7M'],DIMQ=['°','m7b5','dim7'];
 const pName=(pc,root)=>WHITE.has(pc)?nm(pc,0):nm(pc,FLATKEY.has(root)||FLATKEY.has(S.key)&&!['7','9','13','7b9'].length);
@@ -1482,7 +1526,7 @@ const PCN={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const parseChord=s=>{const m=s.trim().match(/^([A-Ga-g])([#♯b♭]?)(.*)$/);if(!m)return null;let pc=PCN[m[1].toUpperCase()];if(/[#♯]/.test(m[2]))pc++;if(/[b♭]/.test(m[2]))pc--;const rest=m[3].replace(/\s/g,'');const f=QMAP.find(([re])=>re.test(rest));return f?{pc:(pc+12)%12,q:f[1]}:null};
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const search=s=>{const q=norm(s.trim());if(!q)return '';let out=[];const c=parseChord(s);if(c&&s.trim().length<=9)out.push(`<button data-x="qchord" data-pc="${c.pc}" data-q="${c.q}">🎸 Tocar e mostrar <b>${nm(c.pc,s.includes('b')||s.includes('♭'))}${QS[c.q]}</b><small>no braço e no diagrama</small></button>`);
- HR.forEach((x,i)=>{if(norm(x.nome).includes(q)||String(x.num)===q)out.push(`<button data-x="qhymn" data-i="${i}">📖 ${x.num} · ${x.nome}<small>Hino da Harpa · fase 12</small></button>`)});
+ HR.forEach((x,i)=>{if(norm(x.nome).includes(q)||String(x.num)===q)out.push(`<button data-x="qhymn" data-i="${i}">📖 ${x.num?x.num+' · ':''}${x.nome}<small>${x.num?'Hino da Harpa':'Hino clássico'} · fase 12</small></button>`)});
  PH.forEach((x,i)=>{if(norm(x.t+' '+KW[i]).includes(q))out.push(`<button data-go="${i}" data-x="qgo">📘 Fase ${i+1} · ${x.t}</button>`)});
  Object.keys(GL).forEach(t=>{if(norm(t).includes(q))out.push(`<button data-x="qgl" data-t="${t}">💬 ${t}<small>${GL[t]}</small></button>`)});
  return out.length?out.slice(0,10).join(''):'<div class="qe">Nada encontrado. Tente um acorde (ex.: F#m7), o nome de um hino ou um assunto (ex.: dórico).</div>'};
@@ -1537,7 +1581,7 @@ const cpopOpen=c=>{const el=$('#cpop');CPOP=c;el.innerHTML=cpopHTML(c);el.hidden
 const cpopClose=()=>{const el=$('#cpop');if(el)el.hidden=true;CPOP=null};
 var cpopShow=c=>{if(NOPOP)return;if(NECKVIS||!$('#big').hidden||!$('#ear').hidden){if(CPOP)cpopClose();return}
  if(!CPOP&&GD&&matchMedia('(max-width:640px)').matches)return;cpopOpen(c)};
-var cpopSeq=ch=>{if(!CPOP||ch.title===CPOP.name)return;cpopOpen({v:ch.v,names:ch.names,rootPc:ch.rootPc,name:ch.title,q:null,list:null})};
+var cpopSeq=ch=>{if(!CPOP){if(NOPOP||NECKVIS||!$('#big').hidden||!$('#ear').hidden)return}else if(ch.title===CPOP.name)return;cpopOpen({v:ch.v,names:ch.names,rootPc:ch.rootPc,name:ch.title,q:null,list:null})};
 {const io=new IntersectionObserver(es=>{const e=es[es.length-1];NECKVIS=e.isIntersecting&&e.intersectionRatio>.5;if(NECKVIS&&CPOP)cpopClose()},{threshold:[0,.25,.5,.75,1],rootMargin:'-56px 0px 0px 0px'});io.observe($('#cbox'))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(b){const k=b.dataset.cp;
   if(k==='x')cpopClose();else if(k==='arp'&&CPOP)arpeggio(CPOP.v,now());else if(k==='str'&&CPOP)strum(CPOP.v,now(),'D',.62);
@@ -1677,6 +1721,31 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-gd]');if(!
  if(k==='start'){stopSeq();if(GD)clearTimeout(GD.to);GD={i:0,on:true};gdStep()}
  else if(!GD)return;else if(k==='stop')gdStop();else if(k==='next'){GD.i++;gdStep()}else if(k==='prev'){GD.i=Math.max(0,GD.i-1);gdStep()}
  else if(k==='pause'){GD.on=!GD.on;gdStep(false)}else if(k==='again')gdStep()});
+
+
+/* ========== instrumentos gravados (samples) ========== */
+const SMPB='https://nbrosowsky.github.io/tonejs-instruments/samples/',DRB0='https://tonejs.github.io/audio/drum-samples/acoustic-kit/';
+const SMPL={nyl:['guitar-nylon','A2 A3 A4 A5 As5 B1 B2 B3 B4 Cs3 Cs4 Cs5 D2 D3 D5 Ds4 E2 E3 E4 E5 Fs2 Fs3 Fs4 Fs5 G3 G5 Gs2 Gs4 Gs5',40,86,.95],
+ ele:['guitar-electric','A2 A3 A4 A5 C3 C4 C5 C6 Cs2 Ds3 Ds4 Ds5 E2 Fs2 Fs3 Fs4 Fs5',40,88,.85],
+ aco:['guitar-acoustic','A2 A3 A4 As2 As3 As4 B2 B3 B4 C3 C4 C5 Cs3 Cs4 Cs5 D2 D3 D4 D5 Ds2 Ds3 Ds4 E2 E3 E4 F2 F3 F4 Fs2 Fs3 Fs4 G2 G3 G4 Gs2 Gs3 Gs4',40,86,.8],
+ bas:['bass-electric','As1 As2 As3 Cs1 Cs2 Cs3 E1 E2 E3 G1 G2 G3',26,50,1.25]};
+var SMP={},DRB={},DRL=false,REAL=true;try{REAL=localStorage.getItem('ch-real')!=='0'}catch(e){}
+const nm2midi=n=>{const sh=n[1]==='s';return 12*(+n.slice(sh?2:1)+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(sh?1:0)};
+const pickSet=(list,lo,hi)=>{const av=list.split(' ').map(n=>({n,m:nm2midi(n)})).sort((a,b)=>a.m-b.m),ch=[];
+ for(let m=lo;m<=hi;m++){if(ch.some(c=>Math.abs(c.m-m)<=2))continue;const b=av.filter(a=>a.m>=m&&a.m<=m+2).pop()||av.reduce((x,a)=>Math.abs(a.m-m)<Math.abs(x.m-m)?a:x);if(!ch.includes(b))ch.push(b)}return ch};
+const smpStatus=()=>{const el=document.getElementById('smpst');if(!el)return;const ks=Object.keys(SMP);if(!REAL){el.textContent='';return}
+ const wait=ks.some(k=>!SMP[k].done),fail=ks.length&&ks.every(k=>SMP[k].done&&!SMP[k].ready);el.textContent=wait?'(carregando…)':fail?'(sem internet: usando som sintetizado)':ks.length?'✓':''};
+const getBuf=url=>fetch(url).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b=>new Promise((res,rej)=>AC.decodeAudioData(b,res,rej)));
+const smpLoad=k=>{if(!REAL||!AC||SMP[k])return;const [dir,list,lo,hi,g]=SMPL[k];const set=pickSet(list,lo,hi);SMP[k]={s:[],g,done:false,ready:false};smpStatus();
+ Promise.all(set.map(x=>getBuf(SMPB+dir+'/'+x.n+'.mp3').then(b=>SMP[k].s.push({m:x.m,b})).catch(()=>{}))).then(()=>{SMP[k].done=true;SMP[k].ready=SMP[k].s.length>=Math.ceil(set.length*.6);smpStatus()})};
+const smpFor=(k,m)=>{const X=SMP[k];if(!REAL||!X||!X.ready)return null;let b=null;for(const x of X.s)if(!b||Math.abs(x.m-m)<Math.abs(b.m-m))b=x;return b&&Math.abs(b.m-m)<=4?{...b,g:X.g}:null};
+const drLoad=()=>{if(!REAL||!AC||DRL)return;DRL=true;['kick','snare','hihat'].forEach(n=>getBuf(DRB0+n+'.mp3').then(b=>DRB[n]=b).catch(()=>{}))};
+const drHit=(n,t,v,dec)=>{const b=DRB[n];if(!REAL||!b||!BUSD)return false;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.playbackRate.value=1+(Math.random()-.5)*.02;g.gain.setValueAtTime(v,t);
+ if(dec){g.gain.setValueAtTime(v,t+dec*.5);g.gain.exponentialRampToValueAtTime(.001,t+dec)}s.connect(g);g.connect(BUSD);s.start(t);if(dec)s.stop(t+dec+.02);return true};
+document.addEventListener('change',e=>{const r=e.target.closest('[data-real]');if(r){REAL=r.checked;try{localStorage.setItem('ch-real',REAL?'1':'0')}catch(_){}if(REAL&&AC){applyTone();if(BUSB){smpLoad('bas');drLoad()}}smpStatus();return}
+ const d=e.target.closest('[data-dst]');if(d){S.dst=d.value;try{localStorage.setItem('ch-dst',S.dst)}catch(_){}document.querySelectorAll('[data-dst]').forEach(x=>x.value=S.dst);return}
+ const b=e.target.closest('[data-bst]');if(b){S.bst=b.value;try{localStorage.setItem('ch-bst',S.bst)}catch(_){}document.querySelectorAll('[data-bst]').forEach(x=>x.value=S.bst)}});
+{const r=document.querySelector('[data-real]');if(r)r.checked=REAL}
 
 try{const l=+localStorage.getItem('ch-last');if(l>0&&l<PH.length)S.phase=l}catch(e){}
 
