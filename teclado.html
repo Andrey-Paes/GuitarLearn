@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Teclado: do zero ao campo harmônico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="instrumentos.css">
+<style>
+/* teclado simulado */
+.kbnav{display:flex;align-items:center;gap:8px;margin:8px 0 6px}
+.kbnav input{flex:1}
+.kbw{overflow-x:auto;overflow-y:hidden;border-radius:12px;background:#1d1b18;padding:10px 8px 8px;scrollbar-width:thin}
+.kb{position:relative;height:var(--kh);--wk:40px;--bk:24px;--kh:190px;user-select:none;-webkit-user-select:none;touch-action:none}
+.wk,.bk{position:absolute;top:0;border-radius:0 0 7px 7px;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;padding-bottom:7px;touch-action:none}
+.wk{width:calc(var(--wk) - 2px);height:100%;background:linear-gradient(#fff,#f2efe9);border:1px solid #cfc8bc;z-index:1}
+.bk{width:var(--bk);height:62%;background:linear-gradient(#3a3631,#151310);border:1px solid #000;z-index:2;padding-bottom:6px;color:#fff}
+.wk.on{background:linear-gradient(#e9e3d7,#d9d1c2)}.bk.on{background:linear-gradient(#5a544c,#2c2925)}
+.kl{font-size:12px;font-weight:700;color:#8a8275;pointer-events:none;line-height:1}.bk .kl{color:#cfc7ba;font-size:10px}
+.kc{display:none;font-size:11px;font-weight:800;border-radius:7px;padding:1px 4px;pointer-events:none;line-height:1.3;max-width:100%;overflow:hidden;white-space:nowrap}
+.kb.fieldk .kc.has{display:block;background:var(--Bt);color:var(--B)}
+.kf{pointer-events:none;width:24px;height:24px;border-radius:50%;display:none;place-items:center;font-size:13px;font-weight:800}
+.wk.r .kf,.bk.r .kf{display:grid;background:#24221f;color:#fff}.wk.t .kf,.bk.t .kf{display:grid;background:#8b8378;color:#fff}
+.wk.lh .kf,.bk.lh .kf{display:grid;background:#b0664a;color:#fff}.wk.mel .kf,.bk.mel .kf{display:grid;background:#4f6d7a;color:#fff}
+.wk.r,.wk.t,.wk.lh,.wk.mel{background:linear-gradient(#fff,#efe9df)}
+.sd{position:absolute;bottom:34px;width:8px;height:8px;border-radius:50%;background:#c9bfae;pointer-events:none;display:none}
+.kb.scal .sd.on{display:block}.bk .sd{bottom:28px;background:#9c9180}
+.kb .mc .kl{color:#24221f}
+.cq{display:flex;gap:4px;flex-wrap:wrap}.cq button{border:1px solid var(--line);background:var(--card);border-radius:9px;min-height:34px;padding:0 9px;font-weight:700;cursor:pointer;font-size:13px}.cq button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+@media(max-width:640px){.kb{--wk:32px;--bk:20px;--kh:150px}.kl{font-size:10px}.kc{font-size:9.5px}.kf{width:20px;height:20px;font-size:11px}}
+.hand{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.hand span{background:var(--plane);border-radius:10px;padding:6px 10px;font-size:14px}.hand b{font-size:18px;margin-right:4px}
+.drill{border:1.5px solid var(--ink);border-radius:16px;padding:12px 16px;margin:12px 0;background:#fbf8f2}
+.drill .big{font-size:30px;font-weight:800}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>window.PAGE={id:'kb',pfx:'kb-'}</script>
+<script src="hinos.js"></script>
+<script src="instrumentos.js"></script>
+<script>
+'use strict';
+/* ========== teclado simulado ========== */
+const LO=36,HI=96,BLK=new Set([1,3,6,8,10]);const isB=m=>BLK.has(m%12);
+const K={tone:'piano',sus:false,susSpace:false,lab:'let',mode:'nota',cq:'',field:false,scale:false,oct:4,held:new Map(),susV:[],kbd:new Map(),v:null,bass:null,pend:null};
+try{const k=JSON.parse(ls('kbset')||'null');if(k)['tone','lab','mode','cq','field','scale'].forEach(x=>{if(k[x]!=null)K[x]=k[x]})}catch(e){}
+const saveK=()=>ls('kbset',JSON.stringify({tone:K.tone,lab:K.lab,mode:K.mode,cq:K.cq,field:K.field,scale:K.scale}));
+const TONES={piano:'Piano',epiano:'Piano elétrico',organ:'Órgão',harmonium:'Harmônio',pad:'Cordas (pad)'};
+const CQS=['','m','7','7M','m7','°','sus4','add9'];
+const kbHTML=()=>{let w=0,s='';for(let m=LO;m<=HI;m++){if(!isB(m)){s+=`<div class="wk${m===60?' mc':''}" data-m="${m}" style="left:calc(var(--wk)*${w})"><span class="kc"></span><span class="kf"></span><span class="sd"></span><span class="kl"></span></div>`;w++}else s+=`<div class="bk" data-m="${m}" style="left:calc(var(--wk)*${w} - var(--bk)/2 - 1px)"><span class="kc"></span><span class="kf"></span><span class="sd"></span><span class="kl"></span></div>`}
+ return `<div class="kb" id="kb" style="width:calc(var(--wk)*${w})">${s}</div>`};
+const INST={simName:'teclado',defStyle:'hino',
+ top:()=>`<div class="simh"><div class="now" id="now"><b>🎹</b>toque nas teclas (ou use o teclado do computador: A W S E D F T G…)</div>
+  <div class="row"><button class="pedal" id="pedal" aria-pressed="${K.sus}" title="Também funciona segurando a barra de espaço">Pedal sustain: ${K.sus?'LIGADO':'desligado'}</button></div></div>
+  <div class="ctl"><label>Timbre <select data-x="tone">${Object.entries(TONES).map(([k,n])=>`<option value="${k}" ${k===K.tone?'selected':''}>${n}</option>`).join('')}</select></label>
+   <label>Volume <input type="range" min="0" max="100" value="${Math.round(FX.vol*100)}" data-fx="vol"></label><label>Reverb <input type="range" min="0" max="100" value="${Math.round(FX.rev*100)}" data-fx="rev"></label>
+   <label class="ck"><input type="checkbox" data-x="cho" ${FX.cho?'checked':''}> Chorus</label><label class="ck"><input type="checkbox" data-x="real" ${FX.real?'checked':''}> Som gravado <span id="smpst" class="note" style="margin:0"></span></label></div>
+  <div class="ctl"><span class="plbl">Ao tocar uma tecla</span><div class="seg" role="group" aria-label="Modo"><button data-x="kmode" data-v="nota" aria-pressed="${K.mode==='nota'}">Nota</button><button data-x="kmode" data-v="campo" aria-pressed="${K.mode==='campo'}">Acorde do tom</button><button data-x="kmode" data-v="acorde" aria-pressed="${K.mode==='acorde'}">Acorde livre</button></div>
+   <div class="cq" id="cq" ${K.mode==='acorde'?'':'hidden'}>${CQS.map(q=>`<button data-x="cq" data-v="${q}" aria-pressed="${q===K.cq}">${q===''?'maior':QS[q]}</button>`).join('')}</div></div>
+  <div class="ctl"><label>Nomes nas teclas <select data-x="lab"><option value="none">nenhum</option><option value="let" ${K.lab==='let'?'selected':''}>C D E…</option><option value="lat" ${K.lab==='lat'?'selected':''}>Dó Ré Mi…</option></select></label>
+   <label class="ck"><input type="checkbox" data-x="field" ${K.field?'checked':''}> Acordes do tom nas teclas</label><label class="ck"><input type="checkbox" data-x="scale" ${K.scale?'checked':''}> Marcar a escala</label></div>
+  <div class="kbnav"><button class="btn sm" data-x="oct" data-v="-1" aria-label="Oitava abaixo">◀ oitava</button><input type="range" min="0" max="100" value="45" id="kbpos" aria-label="Posição do teclado"><button class="btn sm" data-x="oct" data-v="1" aria-label="Oitava acima">oitava ▶</button></div>
+  <div class="kbw" id="kbw">${kbHTML()}</div>
+  <div class="legend"><span><i style="background:#24221f"></i>tônica do acorde</span><span><i style="background:#8b8378"></i>outras notas (número = dedo da mão direita)</span><span><i style="background:#b0664a"></i>baixo (mão esquerda)</span><span><i style="background:#4f6d7a"></i>melodia</span></div>`,
+ init:()=>{const kb=document.getElementById('kb'),w=document.getElementById('kbw'),pos=document.getElementById('kbpos');
+  const syncPos=()=>{const mx=w.scrollWidth-w.clientWidth;pos.value=mx>0?Math.round(w.scrollLeft/mx*100):0};w.addEventListener('scroll',syncPos);pos.addEventListener('input',()=>{w.scrollLeft=(w.scrollWidth-w.clientWidth)*pos.value/100});
+  const keyAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('#kb [data-m]'):null};
+  kb.addEventListener('pointerdown',e=>{const k=e.target.closest('[data-m]');if(!k)return;e.preventDefault();kDown('p'+e.pointerId,+k.dataset.m)});
+  window.addEventListener('pointermove',e=>{const id='p'+e.pointerId;if(!K.held.has(id))return;const k=keyAt(e.clientX,e.clientY);if(k&&+k.dataset.m!==K.held.get(id).m){kUp(id);kDown(id,+k.dataset.m)}});
+  ['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,e=>kUp('p'+e.pointerId)));
+  document.getElementById('pedal').addEventListener('click',()=>setSus(!K.sus));
+  const MAP={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12,o:13,l:14,p:15,'ç':16,';':16};
+  window.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;if(e.metaKey||e.ctrlKey||e.altKey)return;const c=e.key.toLowerCase();
+   if(c===' '){e.preventDefault();if(!e.repeat){K.susSpace=true;setSus(true)}return}if(e.repeat)return;
+   if(c==='z'||c==='x'){K.oct=Math.max(2,Math.min(6,K.oct+(c==='z'?-1:1)));scrollToM(12*(K.oct+1));nowTxt(`<b>Oitava ${K.oct}</b>as teclas A–K tocam de C${K.oct} a C${K.oct+1}`);return}
+   if(c in MAP){const m=12*(K.oct+1)+MAP[c];if(m>=LO&&m<=HI){K.kbd.set(c,1);kDown('k'+c,m)}}});
+  window.addEventListener('keyup',e=>{const c=e.key.toLowerCase();if(c===' '){if(K.susSpace){K.susSpace=false;setSus(false)}return}if(K.kbd.has(c)){K.kbd.delete(c);kUp('k'+c)}});
+  labels();requestAnimationFrame(()=>scrollToM(55,true))},
+ onAudio:()=>{if(['piano','organ','harmonium'].includes(K.tone))smpLoad(K.tone)},
+ onKey:()=>{labels()},afterRender:()=>{labels()},
+ change:(v,x)=>{if(v==='tone'){K.tone=x.value;saveK();if(AC)INST.onAudio()}else if(v==='lab'){K.lab=x.value;saveK();labels()}else if(v==='field'){K.field=x.checked;saveK();labels()}else if(v==='scale'){K.scale=x.checked;saveK();labels()}
+  else if(v==='cho'){FX.cho=x.checked;saveFX();applyFX()}else if(v==='real'){FX.real=x.checked;saveFX();if(FX.real&&AC)INST.onAudio();smpStatus()}},
+ show:(c,o={})=>{let rh,lh;if(o.quiet&&K.pend&&K.pend.name===c.name){rh=K.pend.rh;lh=K.pend.lh}else{rh=rootPos(c);lh=bassOf(c)}hl(rh,lh,c);
+  nowTxt(`<b>${c.name}</b>${c.rom} · ${QN[c.q]} · notas ${c.names.join(' – ')} · mão direita: dedos ${fingers(c).join('-')}`);if(!o.quiet||!inView(rh))scrollToM(Math.min(...rh,lh)-2)},
+ play:c=>{audio();const t=now(),rh=rootPos(c),d=K.sus?3.5:1.8;note(K.tone,bassOf(c),t,d,.5);rh.forEach((m,k)=>note(K.tone,m,t+k*.012,d,.62))},
+ arp:c=>{audio();const t=now(),rh=rootPos(c);rh.forEach((m,k)=>note(K.tone,m,t+k*.32,.6,.65));rh.forEach(m=>note(K.tone,m,t+rh.length*.32+.1,1.5,.55))},
+ tip:c=>`Mão direita: dedos <b>${fingers(c).join('-')}</b> (polegar na nota mais grave). Mão esquerda: só a nota <b>${c.names[0]}</b>, mais grave, com o dedo 5.`,
+ diagram:c=>miniKb(rootPos(c),c),
+ melody:(m,t,d)=>{flash(m,t,d);return note(K.tone==='pad'?'epiano':K.tone,m,t,Math.max(.15,d*.96),.9)},
+ comp:(c,x)=>{const out=[],T=K.tone,vel=x.mel?.36:.6,P=(m,d,v)=>out.push(note(T,m,x.t,d*x.e8*.97,v));
+  if(x.first){K.v=K.vl===false?rootPos(c):voicing(c,K.v);K.bass=bassOf(c);K.pend={name:c.name,rh:K.v,lh:K.bass}}
+  const rh=K.v,lh=K.bass,on=x.step%2===0,st=x.style;
+  if(st==='bloco'){if(x.first){P(lh,x.len,.5);rh.forEach(m=>P(m,x.len,vel))}}
+  else if(st==='valsa'||x.bar===6){if(x.step===0||x.first)P(lh,2,.52);else if(on)rh.forEach(m=>P(m,2,vel*.8))}
+  else if(st==='hino'){if(on){const b=x.step/2;if(b===0||x.first)P(lh,4,.52);else if(b===2)P(lh+7<=lh+7?lh+7:lh,4,.4);rh.forEach(m=>P(m,2,vel*.85))}}
+  else if(st==='balada'){const pat=[lh,lh+7,rh[0],rh[1],rh[2],rh[1],rh[0],rh[1]];if(x.first&&x.step!==0)P(lh,4,.5);P(pat[x.step]??rh[0],x.step<2?4:3,x.step<2?.5:vel*.75)}
+  else if(st==='pop'){if(x.step===0||x.step===4||x.first)P(lh,3,.52);if([0,3,6].includes(x.step)||x.first)rh.forEach(m=>P(m,2,vel*.8))}
+  return out}};
+/* vozes do acorde */
+const rootPos=c=>{const r=60+((c.r-60)%12+12)%12;const ms=QI[c.q].map(i=>r+i);return ms[ms.length-1]>79?ms.map(m=>m-12):ms};
+const bassOf=c=>48+((c.r-48)%12+12)%12-(c.r%12>=7?12:0);
+const voicing=(c,prev)=>{const iv=QI[c.q].length>4?QI[c.q].filter((_,k)=>k!==2):QI[c.q],pcs=iv.map(i=>(c.r+i)%12),cands=[];
+ for(let inv=0;inv<pcs.length;inv++){const ord=[...pcs.slice(inv),...pcs.slice(0,inv)];for(const base of [48,60,72]){let m=base+ord[0];if(m<53)m+=12;const v=[m];for(let k=1;k<ord.length;k++){let n=base+ord[k];while(n<=v[k-1])n+=12;v.push(n)}if(v[0]>=53&&v[v.length-1]<=79)cands.push(v)}}
+ if(!prev)return cands.sort((a,b)=>Math.abs(a[0]-60)-Math.abs(b[0]-60))[0]||rootPos(c);
+ const cost=v=>v.reduce((s,m,k)=>s+Math.abs(m-(prev[Math.min(k,prev.length-1)])),0)+Math.abs(v[0]-62)*.15;return cands.sort((a,b)=>cost(a)-cost(b))[0]||rootPos(c)};
+const fingers=c=>{const n=QI[c.q].length;return n===3?[1,3,5]:n===4?[1,2,3,5]:[1,2,3,4,5]};
+/* tocar teclas */
+const setSus=on=>{K.sus=on;const b=document.getElementById('pedal');if(b){b.setAttribute('aria-pressed',on);b.textContent='Pedal sustain: '+(on?'LIGADO':'desligado')}if(!on){K.susV.forEach(v=>v.stop());K.susV=[]}};
+const keyEl=m=>document.querySelector(`#kb [data-m="${m}"]`);
+const kDown=(id,m)=>{try{audio()}catch(e){}if(K.held.has(id))kUp(id);let ms=[m],c=null;const ri=((m%12)-S.key+12)%12;
+ if(K.mode==='campo'){const H=HOME(),h=H.find(x=>x.ri===ri);if(h){c=ch(h.ri,h.q);ms=QI[h.q].map(i=>m+i)}}
+ else if(K.mode==='acorde'){c=ch(ri,K.cq,K.cq===''||K.cq==='m'?undefined:undefined);ms=QI[K.cq].map(i=>m+i)}
+ const vs=AC?ms.filter(x=>x<=108).map((x,k)=>voice(K.tone,x,AC.currentTime+k*.008,.72)):[];K.held.set(id,{m,ms,vs});ms.forEach(x=>{const e=keyEl(x);if(e)e.classList.add('on')});
+ if(c){hl(ms,null,c);nowTxt(`<b>${c.name}</b>${c.rom} · ${QN[c.q]} · ${c.names.join(' – ')}`)}else{const nm=midiName(m),pc=m%12,iv=HIV(),k=iv.findIndex(i=>(S.key+i)%12===pc);nowTxt(`<b>${pcName(pc)}${Math.floor(m/12)-1}</b>${latin(pcName(pc))}${m===60?' · Dó central':''}${k>=0?` · ${k+1}ª nota da escala de ${kName()}`:' · fora da escala do tom'}`)}
+ const P=PH[S.phase];if(P.key)P.key(m,c)};
+const kUp=id=>{const h=K.held.get(id);if(!h)return;K.held.delete(id);h.ms.forEach(x=>{const e=keyEl(x);if(e)e.classList.remove('on')});if(K.sus)K.susV.push(...h.vs);else h.vs.forEach(v=>v.stop())};
+/* desenho */
+const nowTxt=h=>{const n=document.getElementById('now');if(n)n.innerHTML=h};
+const labels=()=>{const kb=document.getElementById('kb');if(!kb)return;kb.classList.toggle('fieldk',K.field||K.mode==='campo');kb.classList.toggle('scal',K.scale);const H=HOME(),iv=HIV();
+ kb.querySelectorAll('[data-m]').forEach(e=>{const m=+e.dataset.m,pc=m%12,nm=pcName(pc);e.querySelector('.kl').textContent=K.lab==='none'?(m===60?'C4':''):(K.lab==='lat'?latin(nm):nm)+(pc===0&&K.lab!=='none'?Math.floor(m/12)-1:'');
+  const ri=(pc-S.key+12)%12,h=H.find(x=>x.ri===ri),kc=e.querySelector('.kc');kc.textContent=h?chName(h.ri,h.q):'';kc.classList.toggle('has',!!h);e.querySelector('.sd').classList.toggle('on',iv.includes(ri))})};
+const hl=(rh,lh,c)=>{document.querySelectorAll('#kb .r,#kb .t,#kb .lh').forEach(e=>{e.classList.remove('r','t','lh');e.querySelector('.kf').textContent=''});const fg=fingers(c);
+ rh.forEach((m,k)=>{const e=keyEl(m);if(!e)return;e.classList.add(m%12===c.r?'r':'t');e.querySelector('.kf').textContent=fg[k]??''});if(lh!=null){const e=keyEl(lh);if(e){e.classList.add('lh');e.querySelector('.kf').textContent='5'}}};
+const flash=(m,t,d)=>{const e=keyEl(m);if(!e)return;const ms=Math.max(0,(t-AC.currentTime)*1000);setTimeout(()=>{e.classList.add('mel');e.querySelector('.kf').dataset.o=e.querySelector('.kf').textContent;e.querySelector('.kf').textContent='♪'},ms);setTimeout(()=>{e.classList.remove('mel');const f=e.querySelector('.kf');if(f.textContent==='♪')f.textContent=f.dataset.o||''},ms+d*1000*.9)};
+const inView=ms=>{const w=document.getElementById('kbw');if(!w)return true;return ms.every(m=>{const e=keyEl(m);if(!e)return true;const x=e.offsetLeft;return x>=w.scrollLeft&&x+e.offsetWidth<=w.scrollLeft+w.clientWidth})};
+const scrollToM=(m,inst)=>{const w=document.getElementById('kbw'),e=keyEl(Math.max(LO,Math.min(HI,m)));if(!w||!e)return;const x=e.offsetLeft-12;w.scrollTo({left:x,behavior:inst?'auto':'smooth'})};
+document.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(!x||x.tagName!=='BUTTON')return;const v=x.dataset.x;
+ if(v==='kmode'){K.mode=x.dataset.v;saveK();document.querySelectorAll('[data-x="kmode"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===K.mode));document.getElementById('cq').hidden=K.mode!=='acorde';labels();nowTxt(K.mode==='nota'?'<b>Nota</b>cada tecla toca uma nota':K.mode==='campo'?`<b>Acorde do tom</b>cada nota da escala de ${kName()} toca o acorde do campo que nasce nela`:'<b>Acorde livre</b>cada tecla vira a tônica do tipo de acorde escolhido')}
+ else if(v==='cq'){K.cq=x.dataset.v;saveK();document.querySelectorAll('[data-x="cq"]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===K.cq))}
+ else if(v==='oct'){const w=document.getElementById('kbw'),e=keyEl(60);w.scrollBy({left:(+x.dataset.v)*7*(e?e.offsetWidth+2:40),behavior:'smooth'})}});
+document.addEventListener('input',e=>{const f=e.target.closest('[data-fx]');if(!f)return;FX[f.dataset.fx]=f.value/100;saveFX();applyFX()});
+const miniKb=(ms,c)=>{const lo=Math.floor(Math.min(...ms)/12)*12,hi=lo+23+(Math.max(...ms)>=lo+24?12:0),W=18,whites=[];for(let m=lo;m<=hi;m++)if(!isB(m))whites.push(m);const fg=fingers(c);
+ let s=`<svg viewBox="0 0 ${whites.length*W+2} 118" role="img" aria-label="${c.name} no teclado">`;whites.forEach((m,i)=>{const k=ms.indexOf(m);s+=`<rect x="${i*W+1}" y="1" width="${W-1}" height="90" rx="3" fill="${k>=0?(m%12===c.r?'#24221f':'#8b8378'):'#fff'}" stroke="#b9b0a2"/>`;if(k>=0)s+=`<text x="${i*W+W/2+1}" y="82" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${fg[k]}</text><text x="${i*W+W/2+1}" y="108" text-anchor="middle" font-size="10" font-weight="700" fill="#3a362f">${c.names[QI[c.q].findIndex(iv=>(c.r+iv)%12===m%12)]||''}</text>`});
+ let wi=0;for(let m=lo;m<=hi;m++){if(!isB(m)){wi++;continue}const k=ms.indexOf(m),x=wi*W+1-6;s+=`<rect x="${x}" y="1" width="12" height="56" rx="2" fill="${k>=0?(m%12===c.r?'#24221f':'#8b8378'):'#2a2723'}" stroke="${k>=0?'#fff':'#000'}"/>`;if(k>=0)s+=`<text x="${x+6}" y="50" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">${fg[k]}</text><text x="${x+6}" y="108" text-anchor="middle" font-size="10" font-weight="700" fill="#3a362f">${c.names[QI[c.q].findIndex(iv=>(c.r+iv)%12===m%12)]||''}</text>`}
+ return s+'</svg>'};
+
+/* ========== exercícios ========== */
+const DR={};
+const drillBox=(id,txt)=>`<div class="drill" id="dr-${id}">${txt}</div>`;
+const setDrill=(id,h)=>{const e=document.getElementById('dr-'+id);if(e)e.innerHTML=h};
+const NAT=[0,2,4,5,7,9,11];
+const newNoteTask=()=>{const pool=DR.sharp?[0,1,2,3,4,5,6,7,8,9,10,11]:NAT;let p;do{p=pool[Math.floor(Math.random()*pool.length)]}while(p===DR.pc&&pool.length>1);DR.pc=p;return p};
+const noteTaskHTML=()=>`<div class="row" style="justify-content:space-between"><div>Toque a nota: <span class="big">${DR.sharp?SH[DR.pc]+(BLK.has(DR.pc)?' / '+FL[DR.pc]:''):simple(DR.pc)}</span> <span class="note">(${latin(simple(DR.pc))})</span></div><div><b>${DR.ok||0}</b> acertos · <b>${DR.bad||0}</b> erros</div></div><p class="note" id="drmsg" style="margin:6px 0 0">${DR.msg||'Use o teclado acima.'}</p><div class="row"><button class="btn sm" data-act="drnew">Outra nota</button><label class="ck"><input type="checkbox" data-x="drsharp" ${DR.sharp?'checked':''}> Incluir teclas pretas</label></div>`;
+
+/* ========== fases ========== */
+const H_I=()=>chName(0,S.mode==='menor'?'m':'');
+const PHASES=[
+ {t:'Conhecendo o teclado',lvl:'básico',r:()=>`<h2>Conhecendo o teclado</h2>${goal('achar qualquer nota no teclado sem decorar tecla por tecla.')}
+  <div class="two"><div><p>O teclado repete o mesmo desenho várias vezes. Olhe para as <b>teclas pretas</b>: elas vêm em grupos de <b>2</b> e de <b>3</b>. É assim que você se localiza.</p>
+  <p>O <b>Dó (C)</b> é sempre a tecla branca logo <b>à esquerda do grupo de 2 pretas</b>. De um Dó até o próximo Dó há <b>12 teclas</b> (7 brancas e 5 pretas): isso é uma <b>oitava</b>.</p>
+  <p>O Dó do meio do teclado é o <b>Dó central (C4)</b>. Quase tudo começa nele: a mão direita toca perto dele, e a mão esquerda fica mais à esquerda (sons graves).</p></div>
+  ${tip('Os 5 dedos têm número','<div class="hand"><span><b>1</b>polegar</span><span><b>2</b>indicador</span><span><b>3</b>médio</span><span><b>4</b>anelar</span><span><b>5</b>mínimo</span></div>É igual nas duas mãos. Nos acordes, o site mostra o número do dedo em cima de cada tecla.')}</div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="allc">Acender todos os Dós</button><button class="btn" data-act="mc">Mostrar o Dó central</button></div>
+  ${drillBox('c',`<b>Desafio:</b> toque <b>3 Dós diferentes</b> no teclado acima. <span id="cc">0 de 3</span>`)}
+  <h3>O pedal sustain</h3><p>No teclado de verdade há um pedal no chão. Pisando nele, o som <b>continua</b> mesmo depois de soltar a tecla. Aqui, use o botão <b>Pedal sustain</b> ou <b>segure a barra de espaço</b>. Experimente: ligue o pedal, toque algumas teclas e solte.</p>
+  <h3>Tocando pelo teclado do computador</h3><p>As letras <b>A S D F G H J K</b> são as teclas brancas (de Dó a Dó) e <b>W E T Y U</b> são as pretas. <b>Z</b> e <b>X</b> mudam de oitava.</p>
+  ${prat(['Ache e toque todos os Dós do teclado, do mais grave ao mais agudo.','Ache os Fás (F): a tecla branca à esquerda do grupo de 3 pretas.','Ligue o pedal e toque Dó, Mi e Sol um depois do outro: o som vira um acorde.'])}${navBtns()}`,
+  on:{allc:()=>{document.querySelectorAll('#kb [data-m]').forEach(e=>{e.classList.remove('r','t','lh');e.querySelector('.kf').textContent=''});for(let m=LO;m<=HI;m+=12){const e=keyEl(m);if(e){e.classList.add('r');e.querySelector('.kf').textContent='C'}}nowTxt('<b>C (Dó)</b>sempre à esquerda do grupo de 2 teclas pretas');audio();[48,60,72].forEach((m,k)=>note(K.tone,m,now()+k*.35,.5,.6))},
+   mc:()=>{scrollToM(53);hl([60],null,ch((12-S.key)%12,''));nowTxt('<b>C4</b>Dó central');audio();note(K.tone,60,now(),1,.7)}},
+  after:()=>{DR.cs=new Set()},key:m=>{if(m%12===0){DR.cs.add(m);const e=document.getElementById('cc');if(e)e.textContent=DR.cs.size>=3?'✔ Muito bem! Você achou '+DR.cs.size+' Dós.':DR.cs.size+' de 3'}},
+  sum:()=>['Teclas pretas em grupos de 2 e 3: é o mapa do teclado.','O Dó fica à esquerda do grupo de 2 pretas. O Fá, à esquerda do grupo de 3.','De um Dó ao próximo: 12 teclas = 1 oitava. O do meio é o Dó central (C4).','Dedos: 1 polegar, 2 indicador, 3 médio, 4 anelar, 5 mínimo.'],
+  quiz:()=>[mq('Onde fica o Dó (C)?','À esquerda do grupo de 2 teclas pretas',['À esquerda do grupo de 3 pretas','Em qualquer tecla preta','À direita do grupo de 2 pretas'],'O grupo de 2 pretas é o "endereço" do Dó.'),mq('Quantas teclas há numa oitava?','12',['7','8','10'],'7 brancas + 5 pretas.'),mq('Qual dedo é o número 1?','Polegar',['Mínimo','Indicador','Médio'],'1 é o polegar, 5 é o mínimo.'),mq('Para que serve o pedal sustain?','Fazer o som continuar depois de soltar a tecla',['Mudar o timbre','Aumentar o volume','Mudar de oitava'],'Ele "segura" as notas.')]},
+
+ {t:'Notas, tons e semitons',lvl:'básico',r:()=>{if(DR.pc==null)newNoteTask();return `<h2>Notas, tons e semitons</h2>${goal('saber o nome de cada tecla e medir distâncias em tons e semitons.')}
+  <div class="two"><div><p>As teclas brancas são as 7 notas naturais: <b>C D E F G A B</b>, que em português são <b>Dó Ré Mi Fá Sol Lá Si</b>. Depois do Si, volta o Dó.</p>
+  <p>As pretas ficam no meio: a preta entre C e D é <b>C♯</b> (Dó sustenido, "sobe") ou <b>D♭</b> (Ré bemol, "desce"). É a mesma tecla com dois nomes.</p>
+  <p><b>Semitom</b> = ir para a tecla vizinha, branca ou preta. <b>Tom</b> = 2 semitons. Entre <b>E–F</b> e <b>B–C</b> não há preta: ali a distância é só 1 semitom.</p></div>
+  ${tip('Dica de ouro','Mude "Nomes nas teclas" no painel do teclado para ver C D E ou Dó Ré Mi. Depois desligue e tente achar sem olhar!')}</div>
+  ${drillBox('n',noteTaskHTML())}
+  ${prat(['Toque C, D, E, F, G, A, B, C dizendo o nome de cada nota em voz alta.','Toque C e C♯ (semitom) e depois C e D (tom). Ouça a diferença de distância.','Ache E e F: são brancas vizinhas, sem preta no meio (semitom).'])}${navBtns()}`},
+  on:{drnew:()=>{newNoteTask();DR.msg='';setDrill('n',noteTaskHTML())}},
+  key:m=>{if(DR.pc==null)return;if(m%12===DR.pc){DR.ok=(DR.ok||0)+1;DR.msg=`✔ Isso! Era ${simple(DR.pc)} (${latin(simple(DR.pc))}).`;newNoteTask()}else{DR.bad=(DR.bad||0)+1;DR.msg=`✘ Essa foi ${simple(m%12)}. Procure ${simple(DR.pc)} de novo.`}setDrill('n',noteTaskHTML())},
+  sum:()=>['C D E F G A B = Dó Ré Mi Fá Sol Lá Si.','Tecla preta: ♯ (sobe) ou ♭ (desce). C♯ = D♭.','Semitom = tecla vizinha. Tom = 2 semitons.','E–F e B–C: só 1 semitom (sem preta no meio).'],
+  quiz:()=>[mq('Como se chama "Sol" em cifra?','G',['S','F','A'],'C D E F G A B = Dó Ré Mi Fá Sol Lá Si.'),mq('Quantos semitons tem um tom?','2',['1','3','4'],'Tom = 2 teclas vizinhas.'),mq('Entre quais notas não há tecla preta?','E–F e B–C',['C–D e F–G','D–E e A–B','G–A e C–D'],'Por isso ali a distância é de 1 semitom.'),mq('C♯ e D♭ são…','A mesma tecla',['Teclas diferentes','Uma oitava de distância','Notas brancas'],'Mesma tecla, dois nomes.')]},
+
+ {t:'Escala maior e dedilhado',lvl:'básico',r:()=>{const sn=scaleNames(SCALES.maior,0,KEYN[S.key]),fg=SCALE_FG[S.key]||'1 2 3 1 2 3 4 5';return `<h2>A escala maior e o dedilhado</h2>${goal('tocar a escala maior com os dedos certos, sem tropeçar.')}
+  <div class="two"><div><p>A escala maior é a receita <b>T T S T T T S</b> (tom, tom, semitom…). Em C ela usa só teclas brancas: <b>C D E F G A B C</b>.</p>
+  <p>O segredo do teclado é o <b>dedilhado</b>: na mão direita, toque <b>1-2-3</b> e passe o <b>polegar por baixo</b> para continuar com <b>1-2-3-4-5</b>. Assim a mão nunca fica sem dedo.</p></div>
+  ${tip(`Escala de ${KEYN[S.key]} maior`,`${sn.join(' – ')}<br>Dedos (mão direita): <b>${fg}</b><br><span class="note">Troque o tom na barra de cima para ver outras escalas.</span>`)}</div>
+  ${scaleStrip(sn)}<div class="row"><button class="btn pri" data-act="scale">▶ Tocar a escala com os dedos</button><button class="btn" data-act="scaledn">▶ Subir e descer</button></div>
+  ${prat(['Toque a escala de C bem devagar dizendo o número do dedo.','Passe o polegar por baixo do 3º dedo sem levantar a mão.','Depois toque em G e em F: veja como o dedilhado muda.'])}${navBtns()}`},
+  on:{snote:b=>{const k=+b.dataset.k,m=60+((S.key+SCALES.maior[k])%12)+(S.key>4&&((S.key+SCALES.maior[k])%12)<S.key?12:0);audio();note(K.tone,m,now(),.8,.7);hl([m],null,{r:m%12,q:'',names:[]});nowTxt(`<b>${scaleNames(SCALES.maior,0,KEYN[S.key])[k]}</b>${k+1}ª nota da escala`)},
+   scale:b=>playScale(b,false),scaledn:b=>playScale(b,true)},
+  sum:()=>['Escala maior = T T S T T T S.','Em C: só teclas brancas, de C a C.','Mão direita: 1-2-3, polegar por baixo, 1-2-3-4-5.','O dedilhado certo deixa a escala lisa e sem pulos.'],
+  quiz:()=>[mq('Qual é a receita da escala maior?','T T S T T T S',['T S T T S T T','S T T S T T T','T T T S T T S'],'Tom, tom, semitom, tom, tom, tom, semitom.'),mq('Na escala de C, depois de tocar 1-2-3 (C D E), o que faz o polegar?','Passa por baixo para tocar o F',['Fica parado','Toca o G','Sai do teclado'],'O polegar passa por baixo e a mão continua.'),mq(`Qual é a 5ª nota da escala de ${KEYN[S.key]} maior?`,scaleNames(SCALES.maior,0,KEYN[S.key])[4],scaleNames(SCALES.maior,0,KEYN[S.key]).filter((_,k)=>k!==4),'Conte 5 notas a partir da tônica.')]},
+
+ {t:'Acordes maiores e menores',lvl:'básico',r:()=>`<h2>Acordes maiores e menores</h2>${goal('montar qualquer acorde maior ou menor contando teclas.')}
+  <div class="two"><div><p>Um <b>acorde</b> é 3 notas tocadas juntas. No teclado é fácil: a partir da tônica, conte as teclas (brancas e pretas):</p>
+  <p><b>Maior</b> = tônica + <b>4</b> semitons + <b>3</b> semitons. Ex.: C (C – E – G).<br><b>Menor</b> = tônica + <b>3</b> semitons + <b>4</b> semitons. Ex.: Cm (C – E♭ – G).</p>
+  <p>A mão direita usa os dedos <b>1-3-5</b>. A mão esquerda pode tocar só a tônica, mais grave.</p></div>
+  ${tip('Truque das teclas brancas','Em C, F e G (maiores) e em Dm, Em e Am (menores), é só "pular uma tecla branca": toque uma, pule uma, toque uma, pule uma, toque uma.')}</div>
+  <h3>Os 12 acordes maiores</h3><div class="chips">${[0,1,2,3,4,5,6,7,8,9,10,11].map(r=>chipAbs(r,'')).join('')}</div>
+  <h3>Os 12 acordes menores</h3><div class="chips">${[0,1,2,3,4,5,6,7,8,9,10,11].map(r=>chipAbs(r,'m')).join('')}</div>
+  <p class="note">Clique em um acorde: ele toca, acende no teclado com o número dos dedos e abre o desenho.</p>
+  ${tip('Experimente no teclado','No painel do teclado, escolha <b>Acorde livre</b>: cada tecla que você tocar vira a tônica de um acorde maior, menor, com 7ª… Ótimo para ouvir a diferença.')}
+  ${prat(['Toque C, depois Cm: só uma nota muda (E vira E♭).','Toque F, G e C com os dedos 1-3-5.','Toque Am, Dm e Em: são os menores "só de brancas".'])}${navBtns()}`,
+  sum:()=>['Acorde = 3 notas juntas (tríade).','Maior: 4 + 3 semitons. Menor: 3 + 4 semitons.','Do maior para o menor muda só a nota do meio (a 3ª).','Mão direita: dedos 1-3-5.'],
+  quiz:()=>[mq('Quantos semitons há da tônica até a 3ª num acorde maior?','4',['3','5','7'],'Maior = 4 + 3.'),mq('Quais são as notas de C maior?','C – E – G',['C – D – E','C – E♭ – G','C – F – A'],'Pule uma tecla branca: C, E, G.'),mq('O que muda de C para Cm?','O E vira E♭',['O C vira C♯','O G vira G♯','Nada'],'A terça desce 1 semitom.'),mq('Quais dedos a mão direita usa num acorde de 3 notas?','1-3-5',['1-2-3','2-3-4','1-4-5'],'Polegar, médio e mínimo.')]},
+
+ {t:'Campo harmônico',lvl:'intermediário',r:()=>`<h2>Campo harmônico em ${kName()}</h2>${goal('descobrir os 7 acordes de um tom e para que serve cada um.')}${modeSeg()}
+  <div class="two" style="margin-top:12px"><div><p>Se você montar um acorde em <b>cada nota da escala</b>, usando só as notas da própria escala, nascem os <b>7 acordes do tom</b>: o campo harmônico. Quase toda música de ${kName()} usa só esses acordes.</p>
+  <p>No tom maior a ordem é sempre: <b>I · IIm · IIIm · IV · V · VIm · VII°</b>.</p></div>
+  ${tip('Ligue no teclado','Marque <b>Acordes do tom nas teclas</b> no painel: o nome do acorde aparece em cada nota da escala. Em <b>Acorde do tom</b>, cada tecla da escala toca o acorde dela.')}</div>
+  ${scaleStrip(scaleNames())}${fieldCards()}
+  ${gmapBlock()}
+  <h3>Progressões com o campo</h3>${progStyleCtl(S.style||'hino')}${progBlock('cp',PROGS[S.mode])}
+  ${prat([`Toque os 7 acordes de ${kName()} subindo, com os dedos 1-3-5.`,'Toque I – IV – V – I bem devagar. Depois troque para I – VIm – IV – V.','No mapa dos graus, monte um caminho que termine no 1º grau.'])}${navBtns()}`,
+  on:{snote:b=>{const H=HOME(),h=H[+b.dataset.k];pick(ch(h.ri,h.q))},pplay:b=>playProg('cp',PROGS[S.mode][+b.dataset.k][1],b)},
+  sum:()=>[`Campo maior: I · IIm · IIIm · IV · V · VIm · VII°.`,`Em ${KEYN[S.key]}: ${field(SCALES.maior,0).map(h=>{const sv=S.mode;S.mode='maior';const n=chName(h.ri,h.q);S.mode=sv;return n}).join(' · ')}.`,'I = repouso, IV = afasta, V = tensão que volta ao I.','Use as teclas da escala: nada de tecla "estranha".'],
+  quiz:()=>{const sv=S.mode;S.mode='maior';const H=field(SCALES.maior,0).map(h=>chName(h.ri,h.q));S.mode=sv;return [mq(`Qual é o V em ${KEYN[S.key]} maior?`,H[4],[H[3],H[5],H[1]],'5ª nota da escala, acorde maior.'),mq(`Qual é o IIm em ${KEYN[S.key]} maior?`,H[1],[H[2],H[5],H[4]],'2ª nota, acorde menor.'),mq('Qual grau é o "repouso"?','I',['V','IV','VII°'],'A tônica é a casa.'),mq('Quantos acordes tem o campo harmônico?','7',['5','3','12'],'Um em cada nota da escala.')]}},
+
+ {t:'Inversões e condução de vozes',lvl:'intermediário',r:()=>{const H=HOME(),c=ch(H[S.iv0||0].ri,H[S.iv0||0].q),inv=invs(c);return `<h2>Inversões: trocar de acorde sem pular</h2>${goal('ligar os acordes mexendo a mão o mínimo possível.')}
+  <div class="two"><div><p>Um acorde pode ser tocado com as mesmas notas em outra <b>ordem</b>. Isso é a <b>inversão</b>:</p>
+  <p><b>Posição fundamental</b>: a tônica embaixo (C – E – G).<br><b>1ª inversão</b>: a 3ª embaixo (E – G – C).<br><b>2ª inversão</b>: a 5ª embaixo (G – C – E).</p>
+  <p>Na música real, o tecladista escolhe a inversão que fica <b>mais perto</b> do acorde anterior. A mão quase não sai do lugar e o som fica mais bonito. Isso se chama <b>condução de vozes</b>.</p></div>
+  ${tip('Regra prática','Mantenha as notas em comum paradas e mova as outras para a tecla mais próxima.')}</div>
+  <h3>Escolha um acorde</h3><div class="pdeg">${H.map((h,i)=>`<button data-act="iv0" data-i="${i}" aria-pressed="${i===(S.iv0||0)}"><small>${roman(h.ri,h.q)}</small><b>${chName(h.ri,h.q)}</b></button>`).join('')}</div>
+  <div class="row">${inv.map((v,k)=>`<button class="btn" data-act="inv" data-k="${k}">${['Fundamental','1ª inversão','2ª inversão','3ª inversão'][k]}: ${v.map(m=>pcName(m%12)).join(' – ')}</button>`).join('')}</div>
+  <h3>Ouça a diferença</h3><p>A mesma progressão, primeiro sempre na posição fundamental (a mão pula), depois com condução de vozes (a mão quase não se mexe). Olhe o teclado enquanto toca.</p>
+  <div class="seq">${PROGS[S.mode][0][1].map(([r,q])=>`<span data-ri="${r}" data-q="${tetQ(r,q)}">${chName(r,tetQ(r,q))}</span>`).join('')}</div>
+  <div class="row"><button class="btn" data-act="vl" data-v="0">▶ Pulando (fundamental)</button><button class="btn pri" data-act="vl" data-v="1">▶ Com condução de vozes</button></div>
+  ${prat(['Toque C nas 3 posições, subindo pelo teclado.',`Toque I – IV – V – I com a mão parada perto do Dó central.`,'Repita com a mão esquerda tocando só a tônica de cada acorde.'])}${navBtns()}`},
+  on:{iv0:b=>{S.iv0=+b.dataset.i;keepY(render);const H=HOME();pick(ch(H[S.iv0].ri,H[S.iv0].q))},
+   inv:b=>{const H=HOME(),c=ch(H[S.iv0||0].ri,H[S.iv0||0].q),v=invs(c)[+b.dataset.k];audio();const t=now();v.forEach((m,k)=>note(K.tone,m,t+k*.01,1.6,.62));note(K.tone,bassOf(c),t,1.6,.45);hl(v,bassOf(c),c);nowTxt(`<b>${c.name}</b>${b.textContent}`);scrollToM(v[0]-3)},
+   vl:b=>{if(SEQ&&SEQ.owner==='vl'+b.dataset.v){stopSeq();return}K.vl=b.dataset.v==='1';K.v=null;playSeq(PROGS[S.mode][0][1].map(([r,q])=>({c:ch(r,tetQ(r,q)),d:4})),{bpm:70,style:'bloco',btn:b,owner:'vl'+b.dataset.v,cb:ci=>{if(ci<0)K.vl=true}})}},
+  sum:()=>['Inversão = mesmas notas em outra ordem.','Fundamental: tônica embaixo. 1ª: 3ª embaixo. 2ª: 5ª embaixo.','Condução de vozes: escolha a inversão mais próxima do acorde anterior.','Notas em comum ficam paradas.'],
+  quiz:()=>[mq('Na 1ª inversão, qual nota fica embaixo?','A 3ª',['A tônica','A 5ª','A 7ª'],'Ex.: C na 1ª inversão = E – G – C.'),mq('Para que serve a condução de vozes?','Trocar de acorde mexendo a mão o mínimo',['Tocar mais alto','Mudar de tom','Tocar mais notas'],'O som fica ligado e a mão não pula.'),mq('C – E – G em 2ª inversão fica…','G – C – E',['E – G – C','C – G – E','E – C – G'],'A 5ª (G) vai para baixo.')]},
+
+ {t:'Mão esquerda e ritmos',lvl:'intermediário',r:()=>`<h2>Mão esquerda e ritmos</h2>${goal('tocar com as duas mãos em vários estilos: hino, balada, valsa e pop.')}
+  <div class="two"><div><p>A <b>mão esquerda</b> faz o papel do baixo: toca a <b>tônica</b> do acorde, grave. Pode tocar só a tônica, a tônica e a oitava, ou tônica e quinta.</p>
+  <p>A <b>mão direita</b> toca o acorde no ritmo do estilo:</p>
+  <p><b>Hino:</b> acorde em cada tempo, baixo nos tempos 1 e 3.<br><b>Balada:</b> baixo e acorde "desmanchado" (arpejo), nota por nota.<br><b>Valsa 3/4:</b> baixo no 1, acorde no 2 e no 3 ("pum-tchá-tchá").<br><b>Pop:</b> acordes com balanço (1, o "e" do 2, 4).</p></div>
+  ${tip('Comece devagar','Baixe o andamento para 60 e toque junto. Ligue a bateria para sentir o ritmo. Olhe o teclado: em laranja a mão esquerda, em preto e cinza a mão direita.')}</div>
+  ${progStyleCtl(S.style||'hino')}${progBlock('rt',PROGS[S.mode])}
+  ${prat(['Toque só a mão esquerda (tônicas) junto com o site.','Depois só a mão direita, no estilo Hino.','Junte as duas mãos bem devagar. Só aumente o andamento quando estiver fácil.'])}${navBtns()}`,
+  on:{pplay:b=>playProg('rt',PROGS[S.mode][+b.dataset.k][1],b,(S.style==='valsa')?3:4)},
+  sum:()=>['Mão esquerda = baixo (tônica grave).','Mão direita = acorde no ritmo.','Hino: acorde em cada tempo. Valsa: pum-tchá-tchá.','Devagar primeiro; a velocidade vem com o tempo.'],
+  quiz:()=>[mq('O que a mão esquerda costuma tocar?','A tônica do acorde, grave',['A melodia','Acordes agudos','Só teclas pretas'],'Ela faz o papel do baixo.'),mq('Como é o ritmo da valsa?','Baixo no 1, acorde no 2 e no 3',['Acorde em todos os tempos','Só no tempo 1','Baixo no 2 e no 4'],'"Pum-tchá-tchá".'),mq('O que é tocar em arpejo?','Tocar as notas do acorde uma por vez',['Tocar tudo junto','Tocar mais forte','Tocar só a tônica'],'O acorde "desmanchado".')]},
+
+ {t:'Campo menor',lvl:'intermediário',r:()=>{const sv=S.mode;return `<h2>O tom menor</h2>${goal('tocar no tom menor e entender por que o V vira maior.')}${modeSeg()}
+  <div class="two" style="margin-top:12px"><div><p>O tom menor tem um ar mais triste. Seu campo natural é: <b>Im · II° · ♭III · IVm · Vm · ♭VI · ♭VII</b>.</p>
+  <p>Mas o <b>Vm</b> é fraco para voltar ao Im. Por isso quase sempre se usa o <b>V maior</b> (com 7ª), emprestado da <b>escala menor harmônica</b>: ele tem a "sensível", a nota meio tom abaixo da tônica.</p>
+  ${S.mode==='maior'?`<p class="note">Você está em ${kName()}. Clique em <b>${MINN[S.key]} menor</b> acima para ver o campo menor.</p>`:''}</div>
+  ${tip('Relativo menor','Todo tom maior tem um "irmão" menor com as mesmas notas, 3 semitons abaixo: C maior ↔ A menor, G maior ↔ E menor.')}</div>
+  ${scaleStrip(scaleNames())}${fieldCards()}<div class="chips">${chip(7,'7','V7 (harmônica)')}${chip(7,'','V (harmônica)')}${chip(11,'dim7','VII°7 (harmônica)')}</div>
+  <h3>Progressões no tom menor</h3>${progStyleCtl(S.style||'balada')}${progBlock('mn',PROGS.menor)}
+  ${prat(['Toque Im – IVm – V – Im e ouça a força do V maior.','Compare com Im – IVm – Vm – Im (sem empréstimo).','Ache o relativo menor do seu tom maior favorito.'])}${navBtns()}`},
+  on:{snote:b=>{const H=HOME(),h=H[+b.dataset.k];pick(ch(h.ri,h.q))},pplay:b=>{if(S.mode!=='menor'){S.mode='menor';saveKey();renderBar();keepY(render);b=document.querySelector(`[data-act="pplay"][data-k="${b.dataset.k}"]`)}playProg('mn',PROGS.menor[+b.dataset.k][1],b)}},
+  sum:()=>['Campo menor natural: Im · II° · ♭III · IVm · Vm · ♭VI · ♭VII.','O V maior (da harmônica) puxa forte para o Im.','Relativo menor: mesmas notas, 3 semitons abaixo do maior.'],
+  quiz:()=>[mq('Por que se usa o V maior no tom menor?','Porque ele puxa mais forte para a tônica',['Porque é mais fácil','Porque o Vm não existe','Para mudar de tom'],'O V maior tem a sensível.'),mq('Qual é o relativo menor de C maior?','A menor',['E menor','D menor','C menor'],'3 semitons abaixo: A.'),mq('De qual escala vem o V maior no tom menor?','Menor harmônica',['Maior','Pentatônica','Cromática'],'A harmônica sobe o 7º grau.')]},
+
+ {t:'Tétrades e acordes com cor',lvl:'avançado',r:()=>{const T=[['7M','sonhador'],['7','tenso, pede resolução'],['m7','suave'],['m7b5','triste e tenso'],['dim7','dramático'],['6','doce'],['add9','brilhante'],['sus4','aberto'],['9','colorido'],['7M9','neo soul']];return `<h2>Tétrades e acordes com cor</h2>${goal('somar a 7ª e outras notas para deixar os acordes mais ricos.')}
+  <div class="two"><div><p>Some mais uma 3ª em cima da tríade e nasce a <b>tétrade</b> (4 notas): <b>7M</b> (sétima maior), <b>7</b> (sétima menor, a "dominante"), <b>m7</b>, <b>m7(♭5)</b>.</p>
+  <p>Também dá para colorir: <b>add9</b> (soma a 9ª, que é a 2ª uma oitava acima), <b>sus4</b> (troca a 3ª pela 4ª), <b>6</b>. No teclado é fácil: os dedos 1-2-3-5 tocam 4 notas.</p></div>
+  ${tip('Ligue as tétrades','No alto da página, clique em <b>Tétrades</b>: o campo harmônico de todas as fases passa a ter 4 notas (I7M, IIm7, V7…).')}</div>
+  <h3>Cores sobre ${tonicName()}</h3><div class="chips">${T.map(([q,d])=>`<button class="chip" data-ri="0" data-q="${q}">${chName(0,q)}<small>${d}</small></button>`).join('')}</div>
+  <h3>O campo com tétrades</h3>${(()=>{const sv=S.tet;S.tet=1;const h=fieldCards();S.tet=sv;return h})()}
+  ${prat([`Toque ${chName(0,'')} e depois ${chName(0,'7M')}: só uma nota a mais.`,`Toque ${chName(2,'m7')} – ${chName(7,'7')} – ${chName(0,'7M')} (o II–V–I com tétrades).`,'Troque um acorde maior de uma música por add9 e ouça a cor.'])}${navBtns()}`},
+  sum:()=>['Tétrade = tríade + 7ª.','7M sonhador, 7 tenso (dominante), m7 suave.','add9 = 2ª acima; sus4 = 4ª no lugar da 3ª.','Dedos 1-2-3-5 para 4 notas.'],
+  quiz:()=>[mq('Quantas notas tem uma tétrade?','4',['3','5','6'],'Tríade + 7ª.'),mq('Qual acorde é o "dominante", que pede resolução?','7',['7M','m7','add9'],'O 7 (sétima menor sobre acorde maior).'),mq('O que é o sus4?','Troca a 3ª pela 4ª',['Soma a 9ª','Tira a 5ª','Abaixa a tônica'],'Suspende a 3ª.')]},
+
+ {t:'Acordes de passagem',lvl:'avançado',r:()=>`<h2>Acordes de passagem</h2>${goal('ir de um acorde a outro com dominantes, II–V, diminutos e baixo caminhando.')}${modeSeg()}
+  <div class="two" style="margin-top:12px"><div><p>Um <b>acorde de passagem</b> é rápido, tocado entre dois acordes, e "puxa" para o próximo. O segredo: olhe para onde você <b>vai</b> (o alvo) e prepare a chegada dele.</p></div>
+  ${tip('Receita rápida','1. Escolha de onde sai e para onde vai.<br>2. Comece pelo <b>V7 do alvo</b>.<br>3. Depois teste o <b>II–V</b>, o <b>diminuto</b> e o <b>baixo caminhando</b>.')}</div>
+  ${pasBlock()}${prat(['Ligue I e IV com o V7 do IV.','Ligue I e IIm com o diminuto meio tom abaixo do IIm.','Use o baixo caminhando com a mão esquerda.'])}${navBtns()}`,
+  sum:()=>['Passagem = acorde rápido que puxa para o próximo.','V7 do alvo: o mais usado.','II–V do alvo: o "2-5-1".','Diminuto meio tom abaixo do alvo, subindo.'],
+  quiz:()=>[mq(`Em ${KEYN[S.key]}, qual V7 leva ao IV (${(()=>{const sv=S.mode;S.mode='maior';const n=chName(5,'');S.mode=sv;return n})()})?`,(()=>{const sv=S.mode;S.mode='maior';const n=chName(0,'7');S.mode=sv;return n})(),[chName(7,'7'),chName(2,'7'),chName(9,'7')],'O V7 de um acorde fica uma 5ª acima dele.'),mq('Onde fica o diminuto de passagem?','Meio tom abaixo do alvo',['Meio tom acima da tônica','Uma 5ª acima','No IV grau'],'Ele sobe meio tom até o alvo.')]},
+
+ {t:'Empréstimo modal',lvl:'avançado',r:()=>{const B=[[5,'m','IVm','o "amém triste", muito usado em hinos'],[10,'','♭VII','aberto e vitorioso'],[8,'','♭VI','épico, de trilha sonora'],[3,'','♭III','escuro e dramático'],[2,'m7b5','IIm7(♭5)','prepara o V com ar triste'],[7,'m','Vm','tira a tensão do V']];return `<h2>Empréstimo modal</h2>${goal('usar acordes do tom menor dentro do tom maior para dar cor.')}
+  <div class="two"><div><p><b>Empréstimo modal</b> é pegar um acorde do tom menor (mesma tônica) e usar no tom maior por um instante. A música continua no tom, mas ganha uma cor diferente.</p></div>
+  ${tip('O mais fácil','Troque o IV pelo IVm antes de voltar ao I: '+[[5,''],[5,'m'],[0,'']].map(([r,q])=>(()=>{const sv=S.mode;S.mode='maior';const n=chName(r,q);S.mode=sv;return n})()).join(' → '))}</div>
+  <div class="pgrid">${B.map(([r,q,l,d])=>`<div class="pcard"><b>${l}: ${(()=>{const sv=S.mode;S.mode='maior';const n=chName(r,q);S.mode=sv;return n})()}</b><p>${d}</p><div class="row"><button class="btn sm" data-act="bw1" data-r="${r}" data-q="${q}">▶ Só o acorde</button><button class="btn pri sm" data-act="bw2" data-r="${r}" data-q="${q}">▶ I → ${l} → I</button></div></div>`).join('')}</div>
+  ${prat(['Toque I – IV – IVm – I.','Toque I – ♭VI – ♭VII – I (final épico).','Numa música que você já toca, troque um IV por IVm no fim de uma frase.'])}${navBtns()}`},
+  on:{bw1:b=>{if(S.mode!=='maior'){S.mode='maior';saveKey();renderBar();keepY(render)}pick(ch(+b.dataset.r,b.dataset.q))},bw2:b=>{if(SEQ&&SEQ.owner==='bw'+b.dataset.r){stopSeq();return}if(S.mode!=='maior'){S.mode='maior';saveKey();renderBar();keepY(render);b=document.querySelector(`[data-act="bw2"][data-r="${b.dataset.r}"]`)}playSeq([{c:ch(0,''),d:4},{c:ch(+b.dataset.r,b.dataset.q),d:4},{c:ch(0,''),d:4}],{bpm:76,style:'bloco',btn:b,owner:'bw'+b.dataset.r})}},
+  sum:()=>['Empréstimo = acorde do tom menor (mesma tônica) usado no maior.','IVm: o "amém triste".','♭VI – ♭VII – I: o final épico.'],
+  quiz:()=>[mq('De onde vem o IVm usado no tom maior?','Do tom menor com a mesma tônica',['Do relativo menor','Da escala cromática','Do V grau'],'É o empréstimo modal.'),mq('Qual é o clima do IVm?','Melancólico, um "amém" triste',['Alegre','Tenso e espanhol','Neutro'],'Muito usado em finais de hinos.')]},
+
+ {t:'Hinos no teclado',lvl:'avançado',r:()=>`<h2>Hinos no teclado</h2>${goal('tocar hinos com melodia e acompanhamento.')}
+  <div class="two"><div><p>Há dois jeitos clássicos de tocar hino no teclado:</p><p><b>1. Melodia + acordes:</b> a mão direita toca a melodia (o que se canta) e a mão esquerda faz baixo e acorde.<br><b>2. Acompanhamento:</b> a mão direita toca os acordes no ritmo e a esquerda o baixo, enquanto a igreja canta.</p>
+  <p>Ligue <b>Melodia</b> para ouvir o canto: as notas da melodia acendem em azul no teclado. Escolha o timbre <b>Órgão</b> ou <b>Harmônio</b> para o som tradicional.</p></div>
+  ${tip('Como estudar um hino','1. Ouça com a melodia.<br>2. Toque só os acordes (clique neles).<br>3. Toque junto, devagar. Os números embaixo de cada acorde são os tempos que ele dura.')}</div>
+  ${hymnBlock(`<label>Estilo <select data-x="hstyle"><option value="auto">Hino (automático)</option><option value="bloco" ${S.hst==='bloco'?'selected':''}>Um toque por acorde</option><option value="balada" ${S.hst==='balada'?'selected':''}>Balada (arpejo)</option></select></label>`)}
+  ${prat(['Ouça o hino inteiro com a melodia.','Desligue a melodia e cante junto com o acompanhamento.','Toque os acordes junto, primeiro só a mão esquerda (tônicas).'])}${navBtns()}`,
+  on:{hplay:b=>hymnPlay(b,mt=>S.hst&&S.hst!=='auto'?S.hst:(mt===3?'valsa':'hino'))},
+  sum:()=>['Mão direita: melodia ou acordes. Mão esquerda: baixo.','Hinos em 3/4: "pum-tchá-tchá". Em 4/4: acorde em cada tempo.','Órgão e harmônio dão o som tradicional.'],
+  quiz:()=>[mq('No estilo "melodia + acordes", o que a mão direita toca?','A melodia',['Só o baixo','Nada','A bateria'],'A melodia é o que se canta.'),mq('Qual timbre dá o som mais tradicional de igreja?','Órgão ou harmônio',['Piano elétrico','Pad','Nenhum'],'São os instrumentos clássicos dos templos.')]}
+];
+const SCALE_FG={0:'1 2 3 1 2 3 4 5',7:'1 2 3 1 2 3 4 5',2:'1 2 3 1 2 3 4 5',9:'1 2 3 1 2 3 4 5',4:'1 2 3 1 2 3 4 5',11:'1 2 3 1 2 3 4 5',5:'1 2 3 4 1 2 3 4',10:'4 1 2 3 1 2 3 4',3:'3 1 2 3 4 1 2 3',8:'3 4 1 2 3 1 2 3',1:'2 3 1 2 3 4 1 2',6:'2 3 4 1 2 3 1 2'};
+const chipAbs=(pc,q)=>{const ri=(pc-S.key+12)%12;return `<button class="chip" data-ri="${ri}" data-q="${q}">${chName(ri,q)}</button>`};
+const invs=c=>{const r=rootPos(c);const out=[r];for(let k=1;k<r.length;k++){const v=[...r.slice(k),...r.slice(0,k).map(m=>m+12)];out.push(v[0]>66?v.map(m=>m-12):v)}return out};
+const playScale=(b,dn)=>{if(SEQ&&SEQ.owner==='sc'){stopSeq();return}audio();const sn=scaleNames(SCALES.maior,0,KEYN[S.key]),fg=(SCALE_FG[S.key]||'1 2 3 1 2 3 4 5').split(' '),r=60+S.key-(S.key>6?12:0),ms=[...SCALES.maior.map(i=>r+i),r+12];let seq=ms.map((m,k)=>[m,fg[k]||'5']);if(dn)seq=seq.concat([...seq].reverse().slice(1));
+ const t0=now()+.1,sp=.42,to=[];seq.forEach(([m,f],k)=>{note(K.tone,m,t0+k*sp,sp*.95,.68);to.push(setTimeout(()=>{document.querySelectorAll('#kb .r,#kb .t').forEach(e=>{e.classList.remove('r','t');e.querySelector('.kf').textContent=''});const e=keyEl(m);if(e){e.classList.add(k===0||m%12===S.key?'r':'t');e.querySelector('.kf').textContent=f}nowTxt(`<b>${pcName(m%12)}</b>dedo ${f}`)},(t0+k*sp-AC.currentTime)*1000))});scrollToM(r-2);
+ SEQ={iv:0,to,voices:[],btn:b,lab:b.textContent,owner:'sc'};b.textContent='■ Parar';to.push(setTimeout(()=>{if(SEQ&&SEQ.owner==='sc')stopSeq()},(seq.length*sp+.6)*1000))};
+document.addEventListener('change',e=>{const x=e.target.closest('[data-x="drsharp"]');if(x){DR.sharp=x.checked;newNoteTask();setDrill('n',noteTaskHTML())}const h=e.target.closest('[data-x="hstyle"]');if(h)S.hst=h.value});
+boot({title:'Teclado: do zero ao campo harmônico',lead:'Um caminho em 12 fases para quem nunca tocou: onde fica cada nota, escalas, acordes, as duas mãos, campo harmônico, passagens e hinos. Tudo com um teclado simulado que você pode tocar.',
+ phases:PHASES,levels:[['Básico',[0,1,2,3]],['Intermediário',[4,5,6,7]],['Avançado',[8,9,10,11]]],hymns:HINOS_DATA});
+</script>
+</body>
+</html>
