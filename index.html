@@ -217,6 +217,7 @@ input[type=range]{accent-color:var(--ink);width:140px}
 .hy .seq,.lk .seq,.imbox .seq{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 10px}
 .hy .seq span,.lk .seq span,.imbox .seq span{font-size:13px;font-weight:700;padding:3px 8px;border-radius:8px;background:var(--plane)}.lk .seq span.play,.imbox .seq span.play{background:var(--ink);color:#fff}
 .hy .seq span.bw{background:var(--Bt);color:var(--B)}
+.gsc{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.gsc span{background:var(--plane);border-radius:8px;padding:4px 10px;font-weight:700}.gsc small{font-weight:600;color:var(--mute);margin-left:4px;font-size:11px}.gpg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,132px),1fr));gap:8px;margin:12px 0}.gcol{border:1px solid var(--line);border-radius:14px;padding:8px;background:var(--card);display:flex;flex-direction:column;gap:5px;min-width:0}.gtop{border:1.5px solid var(--ink);border-radius:11px;background:var(--plane);padding:8px 4px;text-align:center;cursor:pointer;font:inherit;color:var(--ink)}.gtop .r{display:block;font-size:12px;font-weight:700;color:var(--mute)}.gtop b{display:block;font-size:19px}.gtop small{font-size:11px;color:var(--mute)}.gl2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin-top:4px}.gb{border:0;border-radius:9px;padding:6px 8px;text-align:left;cursor:pointer;font:inherit;min-height:44px}.gb b{display:block;font-size:15px}.gb small{display:block;font-size:11px;opacity:.85;line-height:1.25}.gb.bw{background:var(--Bt);color:var(--B)}.gb.sd{background:var(--Dt);color:var(--Dm)}.gnone{font-size:12px;color:var(--mute)}
 .bwt>b{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin-top:8px}.bsp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin-top:12px}.bsi{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}.bsi.warn{border-color:#e7c3b4}.bsi label{display:flex;gap:8px;align-items:flex-start;font-size:15px;cursor:pointer}.bsi p{font-size:14px;margin:6px 0 8px;color:#4d4842}.bsi .bwn{color:var(--B);font-weight:700}.bsi .cl{color:#a24b2a;font-weight:600}.bsi .row{gap:6px}.hy .seq span.sd{background:var(--Dt);color:var(--Dm)}
 .hy .seq span.play{background:var(--ink);color:#fff}
 .hy p{font-size:14px;color:#4d4842;margin-bottom:10px}
@@ -869,23 +870,33 @@ const PH=[
   ${prat(['Ouça o clima do Jônio e depois do Mixolídio: só uma nota muda.','Compare Eólio e Dórico, os dois menores mais usados.','Toque a escala de cada modo cantando junto.'])}${navBtns()}`},
   on:{mode:b=>{S.mode=b.dataset.v;render()},scale:()=>{const md=MODES.find(m=>m.k===S.mode);playScale(scaleObj(md.iv).pcs,lightScale)},
    vamp:()=>{const md=MODES.find(m=>m.k===S.mode),ch=field(md.iv,S.tet);playSeq(md.vamp.map(i=>[ch[i].ri,ch[i].q]),{rh:'balada'})}}},
- {t:'Empréstimo modal',r:()=>{const home=field(SCALES.maior,S.tet);FBSTATE={scale:scaleObj(SCALES.maior)};drawFB();const B=borrowed();
-  const src=[['Dórico',MODES[3].iv],['Frígio',MODES[5].iv],['Lídio',MODES[0].iv],['Mixolídio',MODES[2].iv],['Eólio',MODES[4].iv],['Menor harmônica',SCALES.harm]];
-  return `<div class="kick">Fase 10 · avançado</div><h2>Empréstimo modal em ${kName()} maior</h2>
-  ${goal('usar acordes de outros modos para dar cor à música sem sair do tom.')}
-  <div class="two"><div><p><b>Empréstimo modal</b> é usar, num tom maior, um acorde que vem de um <b>modo paralelo</b>: mesma tônica, outro modo. A música continua em ${kName()}, mas ganha uma "cor" diferente por um instante.</p>
-  <p><b>Como fazer:</b> 1) escreva o campo do seu tom; 2) escreva o campo de um modo paralelo (por exemplo ${kName()} eólio); 3) troque um acorde por outro <b>do mesmo grau</b>.</p></div>
-  <div class="tip"><b>O mais fácil para começar</b>Troque o <b>IV</b> pelo <b>IVm</b> antes de voltar ao I. Em ${kName()}: ${chordName(S.key,5,'')} → ${chordName(S.key,5,'m')} → ${chordName(S.key,0,'')}. É o famoso "amém triste".</div></div>
-  <h3 style="margin-top:14px">Seu campo, ${kName()} maior</h3>${fieldCards(home,FUNC.maior)}
-  <h3 style="margin-top:14px">Acordes que você pode pegar emprestado</h3><p class="note" style="margin-top:0">Clique para ouvir e ver o acorde emprestado. Mais abaixo, em <b>Teste nos hinos</b>, você ouve cada um dentro de um hino. <label class="realt"><input type="checkbox" data-borctx${BORCTX?' checked':''}> Tocar no contexto (I → emprestado → I, com ritmo)</label></p>
-  <div class="brw">${B.map(b=>`<button class="bc" data-act="bor" data-ri="${b.ri}" data-q="${b.q}"><span class="r">${roman(b.ri,b.q)}</span><div class="n">${chordName(S.key,b.ri,b.q)}</div><p>${b.d}</p><small>notas: ${QI[b.q].map(i=>toneName(S.key,b.ri,b.q,i)).join(' ')} · vem do ${b.src.join(', ')}</small></button>`).join('')}</div>
-  ${bHTML()}
+ {t:'Empréstimo modal',r:()=>{const mn=S.bmode==='menor',HI=mn?SCALES.natural:SCALES.maior,HK=mn?'natural':'maior',home=field(HI,S.tet),so=scaleObj(HI);FBSTATE={scale:so};drawFB();const B=borrowed(mn?'menor':'maior'),SRC=bSrc(mn),tn=kName()+(mn?' menor':' maior');
+  const cn=(ri,q,sp)=>spC(ri,q,sp||HK+':0').name,I=cn(0,mn?'m':''),T=S.tet;
+  return `<div class="kick">Fase 10 · avançado</div><h2>Empréstimo modal em ${tn}</h2>
+  ${goal('usar acordes de outros modos para dar cor à música sem sair do tom, no tom maior e no tom menor.')}
+  <div class="seg" role="group" aria-label="Tom maior ou menor" style="margin-bottom:12px"><button data-act="bmode" data-m="maior" aria-pressed="${!mn}">${kName()} maior</button><button data-act="bmode" data-m="menor" aria-pressed="${mn}">${kName()} menor</button></div>
+  <div class="two"><div><p><b>Empréstimo modal</b> é usar, no seu tom, um acorde que vem de um <b>modo paralelo</b>: mesma tônica, outro modo. A música continua em ${tn}, mas ganha uma "cor" diferente por um instante.</p>
+  <p><b>Como fazer:</b> 1) escreva o campo do seu tom; 2) escreva o campo de um modo paralelo (por exemplo ${mn?kName()+' maior ou '+kName()+' dórico':kName()+' eólio, que é o '+kName()+' menor'}); 3) troque um acorde por outro <b>do mesmo grau</b>.</p></div>
+  ${mn?`<div class="tip"><b>O mais fácil para começar</b>No tom menor, o V do campo é menor e fraco. Pegue emprestado o <b>V maior</b> (da menor harmônica) antes de voltar ao Im. Em ${tn}: ${cn(7,'m')} → <b>${cn(7,T?'7':'','harm:0')}</b> → ${I}. Quase todo hino em tom menor faz isso.</div>`
+  :`<div class="tip"><b>O mais fácil para começar</b>Troque o <b>IV</b> pelo <b>IVm</b> antes de voltar ao I. Em ${tn}: ${cn(5,'')} → <b>${cn(5,'m','eol:0')}</b> → ${I}. É o famoso "amém triste".</div>`}</div>
+  <h3 style="margin-top:16px">Grau por grau: o que dá para usar em ${tn}</h3>
+  <p class="note" style="margin-top:0">Em cima, a escala e o campo harmônico de ${tn}. Embaixo de cada acorde, os acordes que você pode pegar <b style="color:var(--B)">emprestado</b> para aquele grau e os acordes <b style="color:var(--Dm)">de passagem</b> que levam até ele. Clique em qualquer um para ouvir e ver o desenho.</p>
+  <div class="gsc">${so.names.map((n,k)=>`<span>${n}<small>${k+1}</small></span>`).join('')}</div>
+  ${borOpts()}
+  ${gpg(mn,home,SRC,HK)}
+  <h3 style="margin-top:18px">Os empréstimos mais usados em ${tn}</h3><p class="note" style="margin-top:0">Clique para ouvir e ver o acorde.${mn?'':' Mais abaixo, em <b>Teste nos hinos</b>, você ouve cada um dentro de um hino.'}</p>
+  <div class="brw">${B.map(b=>{const c=spC(b.ri,b.q,b.sp);return `<button class="bc" data-act="bor" data-ri="${b.ri}" data-q="${b.q}" data-sp="${b.sp}"><span class="r">${roman(b.ri,b.q)}</span><div class="n">${c.name}</div><p>${b.d}</p><small>notas: ${c.list.join(' ')} · vem do ${b.src.join(', ')}</small></button>`}).join('')}</div>
+  ${mn?`<h3 style="margin-top:22px">Teste nos hinos</h3><p class="note">Os hinos do site estão em tom maior. Para testar empréstimos dentro de um hino, volte para <b>${kName()} maior</b> no botão do topo desta fase.</p>`:bHTML()}
   <div class="mx scroll"><h3>Mapa completo: o mesmo grau em cada modo</h3><table><thead><tr><th>Modo</th>${['I','II','III','IV','V','VI','VII'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
-  <tr><td>Seu tom (jônio)</td>${home.map(c=>`<td><button data-act="one" data-ri="${c.ri}" data-q="${c.q}">${chordName(S.key,c.ri,c.q)}</button></td>`).join('')}</tr>
-  ${src.map(([n,iv])=>`<tr><td>${n}</td>${field(iv,S.tet).map((c,i)=>{const same=c.ri===home[i].ri&&c.q===home[i].q;return `<td><button class="${same?'sm2':'bw'}" data-act="bor" data-ri="${c.ri}" data-q="${c.q}">${chordName(S.key,c.ri,c.q)}</button></td>`}).join('')}</tr>`).join('')}</tbody></table>
+  <tr><td>Seu tom (${mn?'eólio':'jônio'})</td>${home.map(c=>`<td><button data-act="one" data-ri="${c.ri}" data-q="${c.q}" data-sp="${HK}:0">${cn(c.ri,c.q)}</button></td>`).join('')}</tr>
+  ${SRC.map(([n,k])=>`<tr><td>${n[0].toUpperCase()+n.slice(1)}</td>${field(IVS(k),S.tet).map((c,i)=>{const same=c.ri===home[i].ri&&c.q===home[i].q;return `<td><button class="${same?'sm2':'bw'}" data-act="bor" data-ri="${c.ri}" data-q="${c.q}" data-sp="${k}:0">${cn(c.ri,c.q,k+':0')}</button></td>`}).join('')}</tr>`).join('')}</tbody></table>
   <p class="note">Em roxo: acordes diferentes do seu campo, ou seja, emprestáveis. Em cinza: iguais ao seu campo.</p></div>
-  ${prat([`Toque ${chordName(S.key,0,'')} – ${chordName(S.key,5,'')} – ${chordName(S.key,5,'m')} – ${chordName(S.key,0,'')}.`,`Toque ${chordName(S.key,0,'')} – ${chordName(S.key,8,'')} – ${chordName(S.key,10,'')} – ${chordName(S.key,0,'')} (final épico).`,'Pegue uma música que você já toca e troque um IV por IVm no final de uma frase.'])}${navBtns()}`},
-  on:{bor:b=>BORCTX?playSeq([[0,S.tet?'7M':''],[+b.dataset.ri,b.dataset.q],[0,S.tet?'7M':'']],{rh:'bloco',bpm:100}):playChord(+b.dataset.ri,b.dataset.q),one:b=>playChord(+b.dataset.ri,b.dataset.q),
+  ${prat(mn?[`Toque ${I} – ${cn(5,'m')} – ${cn(7,'7','harm:0')} – ${I} (V7 emprestado da harmônica).`,`Toque ${I} – ${cn(5,'','dor:0')} – ${I} (IV maior do dórico: um menor com luz).`,`Termine uma música em ${tn} com ${cn(0,'','maior:0')} no lugar de ${I} (terça de Picardia).`]
+   :[`Toque ${I} – ${cn(5,'')} – ${cn(5,'m','eol:0')} – ${I}.`,`Toque ${I} – ${cn(8,'','eol:0')} – ${cn(10,'','eol:0')} – ${I} (final épico).`,'Pegue uma música que você já toca e troque um IV por IVm no final de uma frase.'])}${navBtns()}`},
+  on:{bmode:b=>{stopSeq();S.bmode=b.dataset.m;try{localStorage.setItem('ch-bmode',S.bmode)}catch(_){}const y=scrollY;render();scrollTo(0,y)},
+  one:b=>popPlay(spC(+b.dataset.ri,b.dataset.q,b.dataset.sp)),
+  bor:b=>{const c=spC(+b.dataset.ri,b.dataset.q,b.dataset.sp);if(!BORCTX){popPlay(c);return}const I=S.bmode==='menor'?[0,S.tet?'m7':'m']:[0,S.tet?'7M':''];ctxPlay([I,[+b.dataset.ri,b.dataset.q],I],c)},
+  pas:b=>{const c=spC(+b.dataset.ri,b.dataset.q,b.dataset.sp);if(!BORCTX){popPlay(c);return}ctxPlay([[+b.dataset.ri,b.dataset.q],[+b.dataset.ti,b.dataset.tq]],c)},
   bpl:b=>{const i=S.bhy||0,O=bBuild(i,()=>false),X=bBuild(i,x=>bOn(i,x)),m=b.dataset.m,all=R=>({R,a:0,z:R.p.length-1});bRun(m==='o'?[{...all(O),row:'bo'}]:m==='b'?[{...all(X),row:'bb'}]:[{...all(O),row:'bo'},{...all(X),row:'bb'}],'bp'+m,b)},
   bsn:b=>{const i=S.bhy||0,k=+b.dataset.k,O=bBuild(i,()=>false),X=bBuild(i,x=>x.k===k),rg=R=>{let a=R.src.findIndex(v=>v>=k-1),z=R.src.length-1;while(R.src[z]>k+1)z--;return {R,a,z}};bRun(b.dataset.m==='b'?[{...rg(X),row:'bb'}]:[{...rg(O),row:'bo'},{...rg(X),row:'bb'}],'bs'+b.dataset.m+k,b)}}},
 
@@ -1078,10 +1089,24 @@ const HY=[
  {n:'Hino em tom menor com terça de Picardia',rh:'valsa',bpm:88,keys:[4,9,2],p:[[0,'m'],[5,'m'],[7,'7'],[0,'m'],[8,''],[5,'m'],[7,'7'],[0,'']],d:'Tônica menor, V7 emprestado da harmônica e, no fim, o I maior: a "terça de Picardia", um empréstimo do modo maior.'},
  {n:'Ponte com ♭VII (mixolídio)',rh:'balada',bpm:88,keys:[2,4,9],p:[[0,''],[10,''],[5,''],[0,''],[0,''],[10,''],[5,''],[7,'']],d:'I – ♭VII – IV – I: som aberto e congregacional, muito usado em louvor contemporâneo.'}
 ];
-const borrowed=()=>{const home=field(SCALES.maior,S.tet),seen={},out=[];const src=[['eólio',MODES[4].iv],['dórico',MODES[3].iv],['mixolídio',MODES[2].iv],['frígio',MODES[5].iv],['lídio',MODES[0].iv],['menor harmônica',SCALES.harm]];
- src.forEach(([n,iv])=>field(iv,S.tet).forEach((c,i)=>{if(c.ri===home[i].ri&&c.q===home[i].q)return;if(c.ri===0)return;const k=c.ri+c.q;if(seen[k]){seen[k].src.push(n);return}
-  const tri=roman(c.ri,triOf(c.q));seen[k]={...c,src:[n],d:BDESC[tri]||'Cor diferente para o mesmo grau.',tri};out.push(seen[k])}));
- const order=['IVm','♭VII','♭VI','♭III','II°','Vm','II','♭II'];return out.filter(b=>order.includes(b.tri)).sort((a,b)=>order.indexOf(a.tri)-order.indexOf(b.tri))};
+const IVS=k=>SCALES[k]||MODES.find(m=>m.k===k).iv;
+const bSrc=mn=>mn?[['maior (jônio)','maior'],['dórico','dor'],['menor harmônica','harm'],['menor melódica','mel'],['frígio','fri'],['mixolídio','mix']]:[['eólio','eol'],['dórico','dor'],['mixolídio','mix'],['frígio','fri'],['lídio','lid'],['menor harmônica','harm'],['menor melódica','mel']];
+const BDESCm={'V':'Dominante maior (da menor harmônica): a tensão forte que pede o Im. O empréstimo mais usado no tom menor.','IV':'IV maior (do dórico): um menor com luz, mais esperançoso.','I':'Terça de Picardia: terminar no I maior, um final de esperança.','IIm':'IIm (do dórico): suaviza o II° e caminha para o V.','VII°':'Diminuto da harmônica: puxa forte para o Im, meio tom acima.','♭II':'Napolitano (do frígio): dramático, prepara o V.','IIIm':'IIIm do modo maior: uma cor clara e inesperada.','VIm':'VIm do modo maior: no lugar do ♭VI, uma cor mais clara.','♭III+':'Aumentado (da harmônica): tensão misteriosa antes do IV ou do VI.','VI°':'VI° (da menor melódica): passagem tensa e cromática.'};
+const borrowed=(mode='maior')=>{const mn=mode==='menor',home=field(mn?SCALES.natural:SCALES.maior,S.tet),seen={},out=[];
+ bSrc(mn).forEach(([n,k])=>field(IVS(k),S.tet).forEach((c,i)=>{if(c.ri===home[i].ri&&c.q===home[i].q)return;if(c.ri===0&&!mn)return;const key=c.ri+c.q;if(seen[key]){seen[key].src.push(n);return}
+  const tri=roman(c.ri,triOf(c.q));seen[key]={...c,i,src:[n],sp:k+':0',d:(mn?BDESCm:BDESC)[tri]||'Cor diferente para o mesmo grau.',tri};out.push(seen[key])}));
+ const order=mn?['V','IV','I','IIm','VII°','♭II','IIIm','VIm','♭III+','VI°']:['IVm','♭VII','♭VI','♭III','II°','Vm','II','♭II'];return out.filter(b=>order.includes(b.tri)).sort((a,b)=>order.indexOf(a.tri)-order.indexOf(b.tri))};
+const spC=(ri,q,sp)=>{let c=chordInfo(ri,q);if(sp){const[k,t]=sp.split(':');const d=spellWith(c,scaleObj(IVS(k),+t||0));if(d!==c&&!/♭♭|♯♯/.test(d.list.join('')))c={...d,rom:c.rom}}return c};
+const popPlay=c=>{stopSeq();show(c);cpopOpen(c);sound(c.v)};
+const ctxPlay=(prog,c)=>{playSeq(prog,{rh:BORRH?'balada':'bloco',plain:!BORRH,band:BORRH,bpm:BORRH?84:100});cpopOpen(c)};
+const borOpts=()=>`<div class="bandc"><label class="realt"><input type="checkbox" data-borctx${BORCTX?' checked':''}> Tocar no contexto (I → emprestado → I; passagem → acorde)</label><label class="realt"><input type="checkbox" data-borrh${BORRH?' checked':''}> Com ritmo (batida, baixo e bateria)</label></div>`;
+const gpg=(mn,home,SRC,HK)=>{const fn=FUNC[mn?'natural':'maior'],FL={T:'Tônica',S:'Subdominante',D:'Dominante'};
+ return `<div class="gpg">${home.map((h,i)=>{const hc=spC(h.ri,h.q,HK+':0'),bw={};
+  SRC.forEach(([n,k])=>{const c=field(IVS(k),S.tet)[i];if(c.ri===h.ri&&c.q===h.q)return;const key=c.ri+'|'+c.q;(bw[key]=bw[key]||{...c,src:[],sp:k+':0'}).src.push(n)});
+  const B=Object.values(bw),P=DIMQ.includes(h.q)?[]:[{ri:(h.ri+7)%12,q:'7',lab:'V7: tensão que resolve em '+hc.name},{ri:(h.ri+11)%12,q:'dim7',lab:'°7: sobe meio tom até '+hc.name}];
+  return `<div class="gcol"><button class="gtop" data-act="one" data-ri="${h.ri}" data-q="${h.q}" data-sp="${HK}:0"><span class="r">${roman(h.ri,h.q)}</span><b>${hc.name}</b><small>${FL[fn[i]]||''}</small></button>
+  <div class="gl2">Emprestados</div>${B.length?B.map(c=>`<button class="gb bw" data-act="bor" data-ri="${c.ri}" data-q="${c.q}" data-sp="${c.sp}"><b>${spC(c.ri,c.q,c.sp).name}</b><small>${roman(c.ri,c.q)} · ${c.src.join(', ')}</small></button>`).join(''):'<span class="gnone">nenhum</span>'}
+  <div class="gl2">De passagem</div>${P.length?P.map(c=>`<button class="gb sd" data-act="pas" data-ri="${c.ri}" data-q="${c.q}" data-sp="harm:${h.ri}" data-ti="${h.ri}" data-tq="${h.q}"><b>${spC(c.ri,c.q,'harm:'+h.ri).name}</b><small>${c.lab}</small></button>`).join(''):'<span class="gnone">acorde diminuto: ele mesmo já é de passagem</span>'}</div>`}).join('')}</div>`};
 const secDom=()=>[[0,'7','V7/IV'],[2,'7','V7/V'],[4,'7','V7/VIm'],[9,'7','V7/IIm']].map(([ri,q,lab])=>({ri,q,lab}));
 const tag=(ri,q)=>{const home=field(SCALES.maior,0).concat(field(SCALES.maior,1));if(home.some(c=>c.ri===ri&&c.q===q))return '';if([[0,'7'],[2,'7'],[4,'7'],[9,'7']].some(([r,qq])=>r===ri&&qq===q))return 'sd';return 'bw'};
 const chip=(ri,q,cls,lab)=>`<button class="chip ${cls}" data-act="add" data-ri="${ri}" data-q="${q}">${chordName(S.key,ri,q)}<small>${lab||roman(ri,q)}</small></button>`;
@@ -1776,10 +1801,10 @@ const bHTML=()=>{const i=S.bhy||0,sp=bSpots(i),O=bBuild(i,()=>false),X=bBuild(i,
  <div class="row"><button class="btn" data-act="bpl" data-m="o">▶ Original</button><button class="btn pri" data-act="bpl" data-m="b">▶ Com empréstimo</button><button class="btn" data-act="bpl" data-m="ab">▶ Um depois do outro</button></div>
  ${sp.length?`<div class="bsp">${sp.map(x=>`<div class="bsi${x.clash?' warn':''}"><label><input type="checkbox" data-bsp="${x.k}" ${bOn(i,x)?'checked':''}><span><b>Compasso ${x.bar} · ${x.lbl}</b><br>${x.from} <span style="color:var(--mute)">vira</span> <span class="bwn">${x.to}</span></span></label><p>É ${x.why} Vem do ${x.src}.${x.clash?`<br><span class="cl">⚠ A melodia canta ${x.clash} aqui, e essa nota não está no ${x.bn}: choca. Ouça e decida.</span>`:''}</p><div class="row"><button class="btn sm" data-act="bsn" data-k="${x.k}" data-m="ab">▶ Antes e depois</button><button class="btn sm" data-act="bsn" data-k="${x.k}" data-m="b">▶ Só com empréstimo</button></div></div>`).join('')}</div>`:`<p class="note">Este hino não tem IV → I, V → I nem IIm → V para trocar. Escolha outro.</p>`}`};
 document.addEventListener('change',e=>{const t=e.target;if(t.closest('[data-bhy]')){stopSeq();S.bhy=+t.value;const y=scrollY;render();scrollTo(0,y);return}
- if(t.closest('[data-borrh]')){BORRH=t.checked;try{localStorage.setItem('ch-borrh',BORRH?'1':'0')}catch(_){}return}
+ if(t.closest('[data-borrh]')){BORRH=t.checked;document.querySelectorAll('[data-borrh]').forEach(x=>x.checked=BORRH);try{localStorage.setItem('ch-borrh',BORRH?'1':'0')}catch(_){}return}
  if(t.closest('[data-bormel]')){BORMEL=t.checked;try{localStorage.setItem('ch-bormel',BORMEL?'1':'0')}catch(_){}return}
  const b=t.closest('[data-bsp]');if(b){stopSeq();const i=S.bhy||0;S.bsel=S.bsel||{};(S.bsel[i]=S.bsel[i]||{})[+b.dataset.bsp]=b.checked;const y=scrollY;render();scrollTo(0,y)}});
-var BORCTX=false;try{BORCTX=localStorage.getItem('ch-borctx')==='1'}catch(e){}
+var BORCTX=false;try{BORCTX=localStorage.getItem('ch-borctx')==='1';S.bmode=localStorage.getItem('ch-bmode')||'maior'}catch(e){}
 document.addEventListener('change',e=>{const r=e.target.closest('[data-borctx]');if(!r)return;BORCTX=r.checked;try{localStorage.setItem('ch-borctx',BORCTX?'1':'0')}catch(_){}});
 var SMP={},DRB={},DRL=false,REAL=true;try{REAL=localStorage.getItem('ch-real')!=='0'}catch(e){}
 const nm2midi=n=>{const sh=n[1]==='s';return 12*(+n.slice(sh?2:1)+1)+{C:0,D:2,E:4,F:5,G:7,A:9,B:11}[n[0]]+(sh?1:0)};
